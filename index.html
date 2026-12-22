@@ -1838,7 +1838,7 @@ async function getXPlaneWebApiData() {
     'sim/flightmodel/position/vh_ind_fpm','sim/flightmodel/position/local_vy',
     'sim/cockpit2/gauges/indicators/vertical_speed_fpm_pilot',
     'sim/flightmodel/weight/m_fuel_total','sim/flightmodel/failures/onground_any',
-    'sim/flightmodel/forces/g_nrml'
+    'sim/flightmodel/forces/g_nrml','sim/time/is_in_replay','sim/time/paused'
   ];
   if (!xpWebApiCache) {
     const res = await fetch(base+'/datarefs?limit=10000', {cache:'no-store'});
@@ -1870,7 +1870,8 @@ async function getXPlaneWebApiData() {
   const onGround=Boolean(v('sim/flightmodel/failures/onground_any'));
   const gNormal=v('sim/flightmodel/forces/g_nrml',NaN);
   const pitchDeg=Math.round(v('sim/flightmodel/position/theta',0)*10)/10, rollDeg=Math.round(v('sim/flightmodel/position/phi',0)*10)/10, fuelKg=Math.round(v('sim/flightmodel/weight/m_fuel_total',0)||0);
-  return {connected:true,paused:false,lat,lon,alt:altM*3.28084,gs:gsMps*1.943844,ias:iasKnots||gsMps*1.943844,vs:vsFpm,rawVs:Number.isFinite(localVy)?localVy*196.850394:(Number.isFinite(vsWorldFpm)?vsWorldFpm:vsWorld*196.850394),hdg:((hdg%360)+360)%360,psi:((hdg%360)+360)%360,fuel:fuelKg,g:gNormal,pitch:pitchDeg,roll:rollDeg,phase:onGround?'GROUND':'AIR',on_ground:onGround,aircraft:{},nearest:null,airports_loaded:false,flight:directFlight,last_landing:directLastLanding,plan:null,xpft_web_api:true};
+  const replay=Boolean(v('sim/time/is_in_replay',0)); const paused=Boolean(v('sim/time/paused',0));
+  return {connected:true,paused,replay,lat,lon,alt:altM*3.28084,gs:gsMps*1.943844,ias:iasKnots||gsMps*1.943844,vs:vsFpm,rawVs:Number.isFinite(localVy)?localVy*196.850394:(Number.isFinite(vsWorldFpm)?vsWorldFpm:vsWorld*196.850394),hdg:((hdg%360)+360)%360,psi:((hdg%360)+360)%360,fuel:fuelKg,g:gNormal,pitch:pitchDeg,roll:rollDeg,phase:onGround?'GROUND':'AIR',on_ground:onGround,aircraft:{},nearest:null,airports_loaded:false,flight:directFlight,last_landing:directLastLanding,plan:null,xpft_web_api:true};
 }
 
 // ------- XPFT Bridge plugin (127.0.0.1:49092): live position + exact touchdown
@@ -1889,7 +1890,7 @@ async function getPluginData(){
   window.__plugOk=true;
   const a=t.aircraft||{};window.__liveAcft={icao:a.icao||'',tail:a.tail||'',name:a.name||''};try{xpftAutoSelectAircraft(a);}catch(e){}const hdg=((Number(t.heading_deg)||0)%360+360)%360;
   const vs=Number(t.vertical_speed_fpm)||0;
-  return {connected:true,paused:!!t.paused,lat:Number(t.lat),lon:Number(t.lon),alt:Number(t.altitude_ft)||0,gs:Number(t.ground_speed_kt)||0,
+  return {connected:true,paused:!!t.paused,replay:!!(t.replay||t.is_replay||t.in_replay),lat:Number(t.lat),lon:Number(t.lon),alt:Number(t.altitude_ft)||0,gs:Number(t.ground_speed_kt)||0,
     ias:Number(t.ias_kt)||Number(t.ground_speed_kt)||0,vs,rawVs:Number.isFinite(Number(t.raw_vs_fpm))?Number(t.raw_vs_fpm):vs,hdg,psi:hdg,
     fuel:Number(t.fuel_kg)||0,g:Number(t.g),pitch:Number(t.pitch_deg)||0,roll:Number(t.roll_deg)||0,
     phase:t.on_ground?'GROUND':'AIR',on_ground:!!t.on_ground,aircraft:{icao:a.icao||'',tail:a.tail||'',name:a.name||''},
@@ -1904,15 +1905,15 @@ async function poll() {
     const s = await r.json(); lastState=s; render(s); return;
   } catch(apiError) {}
   try {
-    const s=await getPluginData(); recordDirectPosition(s.lat,s.lon); directRecorderSample(s); s.flight=directFlight; s.last_landing=directLastLanding; lastState=s; render(s);
-    $('status').textContent='подключён через XPFT Bridge · трек записывается';
-    $('hudStatusText').textContent='XPFT BRIDGE LIVE'; $('hudAcftInfo').textContent='X-Plane plugin · '+(s.aircraft.name||'live');
+    const s=await getPluginData(); if(!s.replay){recordDirectPosition(s.lat,s.lon); directRecorderSample(s);} s.flight=directFlight; s.last_landing=directLastLanding; lastState=s; render(s);
+    $('status').textContent=s.replay?'XPFT Bridge · режим Replay · запись приостановлена':'подключён через XPFT Bridge · трек записывается';
+    $('hudStatusText').textContent=s.replay?'SIM REPLAY · RECORDING PAUSED':'XPFT BRIDGE LIVE'; $('hudAcftInfo').textContent='X-Plane plugin · '+(s.aircraft.name||'live');
     return;
   } catch(bridgeError) {}
   try {
-    const s=await getXPlaneWebApiData(); recordDirectPosition(s.lat,s.lon); directRecorderSample(s); s.flight=directFlight; s.last_landing=directLastLanding; lastState=s; render(s);
-    $('status').textContent='подключён напрямую к X-Plane Web API · трек записывается';
-    $('hudStatusText').textContent='X-PLANE WEB API LIVE';
+    const s=await getXPlaneWebApiData(); if(!s.replay){recordDirectPosition(s.lat,s.lon); directRecorderSample(s);} s.flight=directFlight; s.last_landing=directLastLanding; lastState=s; render(s);
+    $('status').textContent=s.replay?'X-Plane Replay · запись приостановлена':'подключён напрямую к X-Plane Web API · трек записывается';
+    $('hudStatusText').textContent=s.replay?'SIM REPLAY · RECORDING PAUSED':'X-PLANE WEB API LIVE';
     $('hudAcftInfo').textContent='Native simulator connection';
     $('hudAcftName').textContent='X-Plane 12 connected';
     return;
