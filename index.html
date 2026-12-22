@@ -1746,12 +1746,12 @@ function directRecorderSample(s){
         const lastSample=directSamples[directSamples.length-1];
         if(!fl||!lastSample||!lastSample.on_ground)return;           // flicker, not a real landing
         if(fl.airborne_s<30&&fl.dist_nm<0.5){directFlight=null;xpftClearActive();return;}
-        const air=directSamples.filter(x=>!x.on_ground&&x.t<contactTime&&x.t>=contactTime-2500);
+        const air=directSamples.filter(x=>!x.on_ground&&x.t<contactTime&&x.t>=contactTime-3500);
         const lastAir=air.length?air[air.length-1]:null;
-        const near=air.filter(x=>x.t>=contactTime-1000);
-        const pick=(near.length?near:air).slice(-2);
-        const vsVals=pick.map(x=>Number.isFinite(x.rawVs)?x.rawVs:x.vs).filter(Number.isFinite);
-        const vsValue=vsVals.length?vsVals.reduce((a,b)=>a+b,0)/vsVals.length:NaN;
+        // Use the last three genuine airborne samples; median rejects a single bad dataref spike.
+        const pick=air.slice(-3);
+        const vsVals=pick.map(x=>Number.isFinite(x.rawVs)?x.rawVs:x.vs).filter(v=>Number.isFinite(v)&&Math.abs(v)<6000).sort((a,b)=>a-b);
+        const vsValue=vsVals.length?(vsVals.length%2?vsVals[(vsVals.length-1)/2]:(vsVals[vsVals.length/2-1]+vsVals[vsVals.length/2])/2):NaN;
         const gValues=directSamples.filter(x=>x.t>=contactTime-250&&x.t<=contactTime+1000).map(x=>x.g).filter(v=>Number.isFinite(v)&&v>0.2&&v<8);
         const peakG=gValues.length?Math.max(...gValues):NaN;
         const touch=directSamples.filter(x=>x.t>=contactTime&&x.on_ground).sort((a,b)=>a.t-b.t)[0]||lastSample;
@@ -1759,7 +1759,7 @@ function directRecorderSample(s){
         const trace=directSamples.filter(x=>x.t>=contactTime-4500&&x.t<=contactTime+1000)
           .map(x=>[(x.t-contactTime)/1000,Number.isFinite(x.rawVs)?x.rawVs:x.vs,x.g]).filter(p=>p.every(Number.isFinite)).slice(-40);
         const landing={t:contactTime/1000,lat:touch.lat,lon:touch.lon,vs:Number.isFinite(vsValue)?vsValue:null,g:Number.isFinite(peakG)?peakG:null,
-          gs:Number(ref.gs)||0,pitch:Number(ref.pitch)||0,roll:Number(ref.roll)||0,airport:xpftNearestApt(touch.lat,touch.lon,12),
+          gs:Number.isFinite(Number(ref.gs))?Number(ref.gs):null,pitch:Number(ref.pitch)||0,roll:Number(ref.roll)||0,airport:xpftNearestApt(touch.lat,touch.lon,5),
           bounces:0,trace,score:null,direct:true,vsSource:vsVals.length?'raw-local-vertical-velocity':'unavailable',gSource:gValues.length?'sampled-peak-around-contact':'unavailable'};
         if(pl){
           // Bridge may explicitly return null when touchdown VS/G was not sampled.
@@ -1896,7 +1896,7 @@ async function getPluginData(){
     phase:t.on_ground?'GROUND':'AIR',on_ground:!!t.on_ground,aircraft:{icao:a.icao||'',tail:a.tail||'',name:a.name||''},
     nearest:null,airports_loaded:false,flight:directFlight,last_landing:directLastLanding,plan:null,xpft_bridge:true};
 }
-async function poll() {
+async function pollOnce() {
   // Prefer desktop/server API when available, then X-Plane native Web API, then legacy bridge.
   try {
     const withTrack = lastState && lastState.flight && lastState.flight.track_len !== lastTrackLen;
@@ -1927,6 +1927,13 @@ async function poll() {
   } catch(e) {
     $('dot').classList.remove('on'); $('status').textContent='X-Plane Web API / Bridge недоступен'; $('hudStatusText').textContent='WAITING FOR SIM'; $('hudStatusDot').style.background='#ffb84d'; $('hudAcftInfo').textContent='Waiting for simulator telemetry'; $('hudAcftName').textContent='Aircraft not detected';
   }
+}
+
+let xpftPollBusy=false;
+async function poll(){
+  if(xpftPollBusy)return;
+  xpftPollBusy=true;
+  try{await pollOnce();}finally{xpftPollBusy=false;}
 }
 
 function render(s) {
@@ -2467,7 +2474,7 @@ $('endFlightBtn').onclick=async()=>{
  }catch(err){$('endFlightStatus').textContent=localSaved?'Сервер недоступен. Рейс сохранён локально в журнале браузера.':'Сервер недоступен; локальное сохранение не удалось.'; loadFlights();}
  finally{btn.disabled=false;xpftShowReport(report);}
 };
-setInterval(poll, 250);
+setInterval(poll, 500);
 poll();
 
 const flightBoardFrame=document.getElementById('flightBoardFrame');
