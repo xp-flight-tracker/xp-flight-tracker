@@ -1892,8 +1892,8 @@ async function getPluginData(){
   // Do not coerce null/empty telemetry to zero: that was falsely recording 0 fpm at touchdown.
   const finiteTelemetry=value=>(value===null||value===undefined||value==='')?NaN:Number(value);
   const vsValue=finiteTelemetry(t.vertical_speed_fpm),rawVsValue=finiteTelemetry(t.raw_vs_fpm);
-  const vs=Number.isFinite(vsValue)?vsValue:NaN;
-  const rawVs=Number.isFinite(rawVsValue)?rawVsValue:vs;
+  const rawVs=Number.isFinite(rawVsValue)?rawVsValue:vsValue;
+  const vs=Number.isFinite(vsValue)?vsValue:rawVs;
   return {connected:true,paused:!!t.paused,replay:!!(t.replay||t.is_replay||t.in_replay),lat:Number(t.lat),lon:Number(t.lon),alt:Number(t.altitude_ft)||0,gs:Number(t.ground_speed_kt)||0,
     ias:Number(t.ias_kt)||Number(t.ground_speed_kt)||0,vs,rawVs,hdg,psi:hdg,
     fuel:Number(t.fuel_kg)||0,g:Number(t.g),pitch:Number(t.pitch_deg)||0,roll:Number(t.roll_deg)||0,
@@ -1947,11 +1947,12 @@ function render(s) {
   $('hudStatusDot').style.background = s.connected ? '#3ddc97' : '#ffb84d';
   $('hudAcftInfo').textContent = s.connected ? (s.paused ? 'Simulator paused' : 'Live simulator telemetry') : 'Waiting for simulator telemetry';
   refreshAircraftHud(s);
-  $('miniAlt').textContent=U.alt(s.alt)+' '+U.altU(); $('miniGs').textContent=U.spd(s.gs)+' '+U.spdU(); $('miniVs').textContent=U.vs(s.vs)+' '+U.vsU();
+  const liveVsText=Number.isFinite(Number(s.vs))?U.vs(s.vs):'—';
+  $('miniAlt').textContent=U.alt(s.alt)+' '+U.altU(); $('miniGs').textContent=U.spd(s.gs)+' '+U.spdU(); $('miniVs').textContent=liveVsText+' '+U.vsU();
   if (s.lat === undefined) return;
 
   $('alt').textContent = U.alt(s.alt);
-  $('vs').textContent = (s.vs > 0 ? '+' : '') + U.vs(s.vs);
+  $('vs').textContent = Number.isFinite(Number(s.vs)) ? ((s.vs > 0 ? '+' : '') + U.vs(s.vs)) : '—';
   $('ias').textContent = U.spd(s.ias);
   $('gs').textContent = U.spd(s.gs);
   $('hdg').textContent = String(s.hdg).padStart(3, '0');
@@ -1960,7 +1961,7 @@ function render(s) {
   $('pitch').textContent = s.pitch;
   $('hudAlt').textContent = U.alt(s.alt) + ' ' + U.altU();
   $('hudGs').textContent = U.spd(s.gs) + ' ' + U.spdU();
-  $('hudVs').textContent = U.vs(s.vs) + ' ' + U.vsU();
+  $('hudVs').textContent = liveVsText + ' ' + U.vsU();
   $('acft').textContent = acftName(s.aircraft);
   const ph = $('phase');
   ph.textContent = s.phase || '—';
