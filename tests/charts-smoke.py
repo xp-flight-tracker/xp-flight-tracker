@@ -26,6 +26,24 @@ def main():
         response = page.goto(BASE, wait_until="domcontentloaded", timeout=30000)
         assert response and response.status == 200, "XP Flight Tracker did not load"
 
+        # Verify the Volanta-inspired cockpit shell, dark default map and hangar entry point.
+        page.locator('nav button[data-tab="map"]').click()
+        page.wait_for_selector("#map.leaflet-container", timeout=15000)
+        map_shell = page.evaluate("""() => ({
+            grid: getComputedStyle(document.querySelector("#app")).gridTemplateColumns,
+            darkLayer: [...(window.__xpftMap?._layers ? Object.values(window.__xpftMap._layers) : [])]
+                .some(layer => String(layer._url || "").includes("basemaps.cartocdn.com/dark_all")),
+            hud: !!document.querySelector("#activeFlightHud"),
+            metrics: getComputedStyle(document.querySelector("#hudMetrics")).display
+        })""")
+        assert map_shell["darkLayer"], f"Dark CARTO map is not the default layer: {map_shell}"
+        assert map_shell["hud"] and map_shell["metrics"] == "grid", f"Flight HUD or telemetry grid is missing: {map_shell}"
+
+        page.locator('nav button[data-tab="fleet"]').click()
+        page.wait_for_selector("#fleetList", timeout=10000)
+        assert page.locator("#tab-fleet .fleetGrid").count() == 1, "Visual hangar grid is missing"
+
+
         repaired = page.evaluate("""() => {
             localStorage.setItem("xpft_local_flights_v1", JSON.stringify([{
                 id: "route-repair-smoke", start: 1798000000, midair_start: true,
