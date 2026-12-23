@@ -2226,7 +2226,7 @@ async function pollOnce() {
     const s={connected:true,paused:false,lat:t.lat,lon:t.lon,alt:Number(t.altitude_m||0)*3.28084,gs:Number(t.ground_speed_mps||0)*1.943844,ias:Number(t.ground_speed_mps||0)*1.943844,vs:Number(t.vertical_speed_fpm||0),hdg:Number(t.heading_deg||0),psi:Number(t.heading_deg||0),fuel:0,g:NaN,pitch:0,roll:0,phase:t.engine_running?'SIM LIVE':'READY',on_ground:Number(t.altitude_m||0)<3,aircraft:{},nearest:null,airports_loaded:false,flight:null,last_landing:null,plan:null,xpft_bridge:true};
     lastState=s; render(s); $('status').textContent='подключён через XPFT Bridge'; $('hudStatusText').textContent='XPFT BRIDGE LIVE'; $('hudAcftInfo').textContent='Native X-Plane telemetry'; $('hudAcftName').textContent='X-Plane 12 connected';
   } catch(e) {
-    $('dot').classList.remove('on'); $('status').textContent='X-Plane Web API / Bridge недоступен'; $('hudStatusText').textContent='WAITING FOR SIM'; $('hudStatusDot').style.background='#ffb84d'; $('hudAcftInfo').textContent='Waiting for simulator telemetry'; $('hudAcftName').textContent='Aircraft not detected';
+    $('dot').classList.remove('on'); $('status').textContent=''; $('hudStatusText').textContent='WAITING FOR SIM'; $('hudStatusDot').style.background='#ffb84d'; $('hudAcftInfo').textContent='Waiting for simulator telemetry'; $('hudAcftName').textContent='Aircraft not detected';
   }
 }
 
@@ -4609,11 +4609,10 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 </style>
 
 <style id="xpft-nav-overlay-final-fix">
-/* Single desktop navigation model: fixed 76px rail, 252px overlay on hover.
-   The workspace never changes its width or position when the rail opens. */
+/* Desktop: expanding navigation takes layout space; workspace resizes instead of being covered. */
 @media (min-width:801px){
   #app{
-    display:block!important;
+    display:flex!important;
     position:relative!important;
     width:100%!important;
     height:100%!important;
@@ -4622,260 +4621,130 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
     overflow:hidden!important;
     isolation:isolate!important;
   }
-  #app > #side,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded){
-    position:absolute!important;
-    inset:0 auto 0 0!important;
+  #app > #side{
+    position:relative!important;
+    inset:auto!important;
     display:flex!important;
-    flex-direction:column!important;
+    flex:0 0 76px!important;
     width:76px!important;
     min-width:76px!important;
     max-width:76px!important;
     height:100%!important;
+    min-height:0!important;
     margin:0!important;
     padding:0!important;
     transform:none!important;
     overflow:hidden!important;
-    z-index:1200!important;
+    z-index:5!important;
     border-right:1px solid rgba(120,151,190,.2)!important;
     box-shadow:8px 0 26px rgba(0,0,0,.2)!important;
-    transition:box-shadow .18s ease!important;
+    transition:flex-basis .22s ease,width .22s ease,min-width .22s ease,max-width .22s ease,box-shadow .22s ease!important;
   }
-  #app > #side.xpft-nav-expanded,
-  #app:has(#side:hover) > #side.xpft-nav-expanded{
-    position:absolute!important;
-    inset:0 auto 0 0!important;
+  #app > #side.xpft-nav-expanded{
+    flex:0 0 252px!important;
     width:252px!important;
     min-width:252px!important;
     max-width:252px!important;
-    height:100%!important;
-    overflow:hidden!important;
-    box-shadow:18px 0 42px rgba(0,0,0,.42)!important;
-    border-right:1px solid rgba(76,201,240,.28)!important;
+    box-shadow:8px 0 24px rgba(0,0,0,.22)!important;
+    border-right:1px solid rgba(76,201,240,.25)!important;
   }
   #app > #contentArea{
     display:block!important;
     position:relative!important;
-    width:calc(100% - 76px)!important;
-    max-width:calc(100% - 76px)!important;
+    flex:1 1 0!important;
+    width:auto!important;
+    max-width:none!important;
     min-width:0!important;
     height:100%!important;
     min-height:0!important;
-    margin:0 0 0 76px!important;
+    margin:0!important;
     padding:0!important;
     transform:none!important;
     z-index:1!important;
+    overflow-x:hidden!important;
+    transition:none!important;
   }
-  #app > #side:not(.xpft-nav-expanded) > header,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded) > header{
-    position:relative!important;
-    display:flex!important;
-    flex:0 0 76px!important;
-    width:76px!important;
-    height:76px!important;
-    min-height:76px!important;
-    padding:12px 8px!important;
-    justify-content:center!important;
-    align-items:center!important;
-    gap:0!important;
-    flex-wrap:nowrap!important;
+  #app > #side:not(.xpft-nav-expanded) > header{
+    position:relative!important;display:flex!important;flex:0 0 76px!important;
+    width:76px!important;height:76px!important;min-height:76px!important;
+    padding:12px 8px!important;justify-content:center!important;align-items:center!important;
+    gap:0!important;flex-wrap:nowrap!important;
   }
   #app > #side:not(.xpft-nav-expanded) > header h1,
-  #app > #side:not(.xpft-nav-expanded) > header #status,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded) > header h1,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded) > header #status{
-    display:none!important;
-  }
+  #app > #side:not(.xpft-nav-expanded) > header #status{display:none!important}
   #app > #side:not(.xpft-nav-expanded) > header::before{
-    display:grid!important;
-    width:34px!important;
-    height:34px!important;
-    flex:none!important;
+    display:grid!important;width:34px!important;height:34px!important;flex:none!important;
   }
-  #app > #side:not(.xpft-nav-expanded) nav,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded) nav{
-    display:flex!important;
-    flex:1 1 auto!important;
-    flex-direction:column!important;
-    align-items:stretch!important;
-    width:100%!important;
-    min-width:0!important;
-    min-height:0!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    padding:12px 9px 20px!important;
-    gap:7px!important;
+  #app > #side:not(.xpft-nav-expanded) nav{
+    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+    align-items:stretch!important;width:100%!important;min-width:0!important;min-height:0!important;
+    overflow-x:hidden!important;overflow-y:auto!important;padding:12px 9px 20px!important;gap:7px!important;
   }
-  #app > #side:not(.xpft-nav-expanded) .navSection,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded) .navSection{
-    display:flex!important;
-    flex-direction:column!important;
-    width:100%!important;
-    min-width:0!important;
-    flex:none!important;
-    padding:0!important;
-    margin:0!important;
-    border:0!important;
-    background:transparent!important;
+  #app > #side:not(.xpft-nav-expanded) .navSection{
+    display:flex!important;flex-direction:column!important;width:100%!important;min-width:0!important;
+    flex:none!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;
   }
   #app > #side:not(.xpft-nav-expanded) .navSection summary,
-  #app > #side:not(.xpft-nav-expanded) .navPinnedTitle,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded) .navSection summary,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded) .navPinnedTitle{
-    display:none!important;
+  #app > #side:not(.xpft-nav-expanded) .navPinnedTitle{display:none!important}
+  #app > #side:not(.xpft-nav-expanded) nav button{
+    display:flex!important;position:relative!important;flex:0 0 48px!important;
+    width:56px!important;min-width:56px!important;max-width:56px!important;
+    height:48px!important;min-height:48px!important;margin:0 auto!important;padding:0!important;
+    justify-content:center!important;align-items:center!important;gap:0!important;overflow:hidden!important;
+    color:transparent!important;font-size:0!important;white-space:nowrap!important;
   }
-  #app > #side:not(.xpft-nav-expanded) nav button,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded) nav button{
-    display:flex!important;
-    position:relative!important;
-    flex:0 0 48px!important;
-    width:56px!important;
-    min-width:56px!important;
-    max-width:56px!important;
-    height:48px!important;
-    min-height:48px!important;
-    margin:0 auto!important;
-    padding:0!important;
-    justify-content:center!important;
-    align-items:center!important;
-    gap:0!important;
-    overflow:hidden!important;
-    color:transparent!important;
-    font-size:0!important;
-    white-space:nowrap!important;
+  #app > #side:not(.xpft-nav-expanded) nav button::before{
+    display:inline-grid!important;width:24px!important;min-width:24px!important;height:24px!important;
+    margin:0!important;color:#91a8c3!important;font-size:18px!important;
   }
-  #app > #side:not(.xpft-nav-expanded) nav button::before,
-  #app:has(#side:hover) > #side:not(.xpft-nav-expanded) nav button::before{
-    display:inline-grid!important;
-    width:24px!important;
-    min-width:24px!important;
-    height:24px!important;
-    margin:0!important;
-    color:#91a8c3!important;
-    font-size:18px!important;
+  #app > #side.xpft-nav-expanded > header{
+    display:flex!important;flex:0 0 76px!important;width:252px!important;height:76px!important;
+    min-height:76px!important;padding:12px 16px!important;justify-content:flex-start!important;
+    align-items:center!important;flex-wrap:nowrap!important;gap:11px!important;overflow:hidden!important;
   }
-  #app > #side.xpft-nav-expanded > header,
-  #app:has(#side:hover) > #side.xpft-nav-expanded > header{
-    display:flex!important;
-    flex:0 0 76px!important;
-    width:252px!important;
-    height:76px!important;
-    min-height:76px!important;
-    padding:12px 16px!important;
-    justify-content:flex-start!important;
-    align-items:center!important;
-    flex-wrap:nowrap!important;
-    gap:11px!important;
+  #app > #side.xpft-nav-expanded > header::before{
+    display:grid!important;flex:none!important;width:34px!important;height:34px!important;
   }
-  #app > #side.xpft-nav-expanded > header::before,
-  #app:has(#side:hover) > #side.xpft-nav-expanded > header::before{
-    display:grid!important;
-    flex:none!important;
-    width:34px!important;
-    height:34px!important;
+  #app > #side.xpft-nav-expanded > header h1{
+    display:block!important;flex:1 1 auto!important;min-width:0!important;
+    max-width:100%!important;font-size:12px!important;line-height:1.25!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;
   }
-  #app > #side.xpft-nav-expanded > header h1,
-  #app:has(#side:hover) > #side.xpft-nav-expanded > header h1{
-    display:block!important;
-    flex:1 1 auto!important;
-    min-width:0!important;
-    font-size:12px!important;
-    white-space:nowrap!important;
+  #app > #side.xpft-nav-expanded > header #status{display:none!important}
+  #app > #side.xpft-nav-expanded nav{
+    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;
+    min-width:0!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+    padding:12px!important;gap:7px!important;
   }
-  #app > #side.xpft-nav-expanded > header #status,
-  #app:has(#side:hover) > #side.xpft-nav-expanded > header #status{
-    display:block!important;
-    position:static!important;
-    flex:none!important;
-    width:auto!important;
-    font-size:10px!important;
-  }
-  #app > #side.xpft-nav-expanded nav,
-  #app:has(#side:hover) > #side.xpft-nav-expanded nav{
-    display:flex!important;
-    flex:1 1 auto!important;
-    flex-direction:column!important;
-    width:100%!important;
-    min-width:0!important;
-    min-height:0!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    padding:12px!important;
-    gap:7px!important;
-  }
-  #app > #side.xpft-nav-expanded .navSection,
-  #app:has(#side:hover) > #side.xpft-nav-expanded .navSection{
-    display:flex!important;
-    flex-direction:column!important;
-    flex:none!important;
-    width:100%!important;
-    min-width:0!important;
-    padding:4px!important;
-    margin:0!important;
-    border:1px solid rgba(108,132,165,.12)!important;
-    border-radius:10px!important;
+  #app > #side.xpft-nav-expanded .navSection{
+    display:flex!important;flex-direction:column!important;flex:none!important;width:100%!important;
+    min-width:0!important;padding:4px!important;margin:0!important;
+    border:1px solid rgba(108,132,165,.12)!important;border-radius:10px!important;
     background:rgba(255,255,255,.018)!important;
   }
   #app > #side.xpft-nav-expanded .navSection summary,
-  #app:has(#side:hover) > #side.xpft-nav-expanded .navSection summary{
-    display:flex!important;
-    padding:7px 9px 5px!important;
-    color:#748aa8!important;
-    font-size:10px!important;
-    font-weight:800!important;
-    letter-spacing:1px!important;
+  #app > #side.xpft-nav-expanded .navPinnedTitle{
+    display:block!important;padding:7px 9px 5px!important;color:#748aa8!important;
+    font-size:10px!important;font-weight:800!important;letter-spacing:1px!important;
   }
-  #app > #side.xpft-nav-expanded .navPinnedTitle,
-  #app:has(#side:hover) > #side.xpft-nav-expanded .navPinnedTitle{
-    display:block!important;
-    padding:7px 9px 5px!important;
-    color:#748aa8!important;
-    font-size:10px!important;
-    font-weight:800!important;
-    letter-spacing:1px!important;
+  #app > #side.xpft-nav-expanded .navSection summary{display:flex!important}
+  #app > #side.xpft-nav-expanded nav button{
+    display:flex!important;flex:0 0 40px!important;width:100%!important;min-width:0!important;
+    max-width:none!important;height:40px!important;min-height:40px!important;margin:0!important;
+    padding:8px 10px!important;justify-content:flex-start!important;align-items:center!important;
+    gap:11px!important;overflow:hidden!important;color:#b8c7d9!important;font-size:12px!important;
+    text-align:left!important;white-space:nowrap!important;
   }
-  #app > #side.xpft-nav-expanded nav button,
-  #app:has(#side:hover) > #side.xpft-nav-expanded nav button{
-    display:flex!important;
-    flex:0 0 40px!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    height:40px!important;
-    min-height:40px!important;
-    margin:0!important;
-    padding:8px 10px!important;
-    justify-content:flex-start!important;
-    align-items:center!important;
-    gap:11px!important;
-    overflow:hidden!important;
-    color:#b8c7d9!important;
-    font-size:12px!important;
-    text-align:left!important;
-    white-space:nowrap!important;
+  #app > #side.xpft-nav-expanded nav button::before{
+    display:inline-grid!important;flex:0 0 22px!important;width:22px!important;min-width:22px!important;
+    height:22px!important;margin:0!important;color:#91a8c3!important;font-size:16px!important;
   }
-  #app > #side.xpft-nav-expanded nav button::before,
-  #app:has(#side:hover) > #side.xpft-nav-expanded nav button::before{
-    display:inline-grid!important;
-    flex:0 0 22px!important;
-    width:22px!important;
-    min-width:22px!important;
-    height:22px!important;
-    margin:0!important;
-    color:#91a8c3!important;
-    font-size:16px!important;
-  }
-  #app > #side.xpft-nav-expanded nav button.active,
-  #app:has(#side:hover) > #side.xpft-nav-expanded nav button.active{
+  #app > #side.xpft-nav-expanded nav button.active{
     color:#e8f8ff!important;
     background:linear-gradient(90deg,rgba(76,201,240,.17),rgba(76,201,240,.045))!important;
-    border-color:rgba(76,201,240,.24)!important;
-    box-shadow:inset 3px 0 #4cc9f0!important;
+    border-color:rgba(76,201,240,.24)!important;box-shadow:inset 3px 0 #4cc9f0!important;
   }
-  #app > #side.xpft-nav-expanded nav button.active::before,
-  #app:has(#side:hover) > #side.xpft-nav-expanded nav button.active::before{
-    color:#75dafa!important;
-  }
+  #app > #side.xpft-nav-expanded nav button.active::before{color:#75dafa!important}
 }
 </style>
 
