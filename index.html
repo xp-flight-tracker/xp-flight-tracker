@@ -4535,6 +4535,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 @media(max-width:700px){#contentArea>.tab{padding:16px 12px 24px}.pageTop{align-items:flex-start;flex-direction:column;gap:8px}}
 </style>
+<style id="xpft-nav-hover-conflict-fix">
+/* The legacy :has(:hover) expansion was shifting the content while the new rail overlays it.
+   Expansion is now controlled only by .xpft-nav-expanded. */
+@media(min-width:801px){
+  #app:has(#side:hover){grid-template-columns:76px minmax(0,1fr)!important}
+  #app:has(#side:hover) #side:not(.xpft-nav-expanded){
+    position:relative!important;inset:auto!important;
+    width:76px!important;min-width:76px!important;
+    box-shadow:5px 0 24px rgba(0,0,0,.22)!important;
+  }
+  #side.xpft-nav-expanded{
+    position:absolute!important;left:0!important;top:0!important;bottom:0!important;
+    width:252px!important;min-width:252px!important;
+  }
+  #side:not(.xpft-nav-expanded) nav button{
+    width:56px!important;height:48px!important;min-height:48px!important;
+    margin:0 auto!important;padding:0!important;
+    justify-content:center!important;gap:0!important;
+    color:transparent!important;font-size:0!important;
+  }
+  #side:not(.xpft-nav-expanded) .navSection summary,
+  #side:not(.xpft-nav-expanded) .navPinnedTitle{display:none!important}
+}
+</style>
 <style id="xpft-dashboard-polish">
 #xpftDashboard .xd-rowAction{width:100%;font:inherit;text-align:left;background:transparent;border:0;border-top:1px solid #20334b;border-radius:0;cursor:pointer;transition:background .16s,padding .16s,border-color .16s}
 #xpftDashboard .xd-rowAction:hover,#xpftDashboard .xd-rowAction:focus-visible{background:rgba(88,215,255,.055);padding-left:12px;border-color:#31536d;outline:none}
