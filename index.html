@@ -1889,9 +1889,13 @@ async function getPluginData(){
   if(!t||!t.ready||!Number.isFinite(Number(t.lat))) throw new Error('bridge not ready');
   window.__plugOk=true;
   const a=t.aircraft||{};window.__liveAcft={icao:a.icao||'',tail:a.tail||'',name:a.name||''};try{xpftAutoSelectAircraft(a);}catch(e){}const hdg=((Number(t.heading_deg)||0)%360+360)%360;
-  const vs=Number(t.vertical_speed_fpm)||0;
+  // Do not coerce null/empty telemetry to zero: that was falsely recording 0 fpm at touchdown.
+  const finiteTelemetry=value=>(value===null||value===undefined||value==='')?NaN:Number(value);
+  const vsValue=finiteTelemetry(t.vertical_speed_fpm),rawVsValue=finiteTelemetry(t.raw_vs_fpm);
+  const vs=Number.isFinite(vsValue)?vsValue:NaN;
+  const rawVs=Number.isFinite(rawVsValue)?rawVsValue:vs;
   return {connected:true,paused:!!t.paused,replay:!!(t.replay||t.is_replay||t.in_replay),lat:Number(t.lat),lon:Number(t.lon),alt:Number(t.altitude_ft)||0,gs:Number(t.ground_speed_kt)||0,
-    ias:Number(t.ias_kt)||Number(t.ground_speed_kt)||0,vs,rawVs:Number.isFinite(Number(t.raw_vs_fpm))?Number(t.raw_vs_fpm):vs,hdg,psi:hdg,
+    ias:Number(t.ias_kt)||Number(t.ground_speed_kt)||0,vs,rawVs,hdg,psi:hdg,
     fuel:Number(t.fuel_kg)||0,g:Number(t.g),pitch:Number(t.pitch_deg)||0,roll:Number(t.roll_deg)||0,
     phase:t.on_ground?'GROUND':'AIR',on_ground:!!t.on_ground,aircraft:{icao:a.icao||'',tail:a.tail||'',name:a.name||''},
     nearest:null,airports_loaded:false,flight:directFlight,last_landing:directLastLanding,plan:null,xpft_bridge:true};
@@ -2456,7 +2460,8 @@ let xpftReportCurrent=null;
 function xpftReportBuild(flight){
  const f=flight||{}, land=(f.landings||[]).slice(-1)[0]||lastState?.last_landing||null;
  const seconds=Number(f.airborne_s||f.duration_s||0), nm=Number(f.dist_nm||0);
- const fields=[['Route',`${f.dep?.icao||simbriefPlan?.dep||'—'} → ${f.arr?.icao||simbriefPlan?.arr||'—'}`],['Aircraft',f.aircraft?.name||f.aircraft||$('acft')?.textContent||'—'],['Flight time',typeof fmtDur==='function'?fmtDur(seconds):`${Math.floor(seconds/60)} min`],['Distance',`${nm.toFixed(1)} NM`],['Maximum altitude',`${Math.round(Number(f.max_alt||0))} ft`],['Max speed',`${Math.round(Number(f.max_gs||0))} kt`],['Touchdown vertical speed',land?`${Math.round(Number(land.vs||0))} ${U.vsU()}`:'—'],['Landing G',land&&land.g!==null&&land.g!==undefined&&Number.isFinite(Number(land.g))?`${Number(land.g).toFixed(2)} G`:'—'],['Landing quality',land?(land.score||'Landing recorded'):'No landing data']];
+ const hasLandingVs=!!land&&land.vs!==null&&land.vs!==undefined&&land.vs!==''&&Number.isFinite(Number(land.vs));
+ const fields=[['Route',`${f.dep?.icao||simbriefPlan?.dep||'—'} → ${f.arr?.icao||simbriefPlan?.arr||'—'}`],['Aircraft',f.aircraft?.name||f.aircraft||$('acft')?.textContent||'—'],['Flight time',typeof fmtDur==='function'?fmtDur(seconds):`${Math.floor(seconds/60)} min`],['Distance',`${nm.toFixed(1)} NM`],['Maximum altitude',`${Math.round(Number(f.max_alt||0))} ft`],['Max speed',`${Math.round(Number(f.max_gs||0))} kt`],['Touchdown vertical speed',hasLandingVs?`${Math.round(Number(land.vs))} ${U.vsU()}`:'Нет достоверного замера'],['Landing G',land&&land.g!==null&&land.g!==undefined&&land.g!==''&&Number.isFinite(Number(land.g))?`${Number(land.g).toFixed(2)} G`:'—'],['Landing quality',land?(land.score||'Landing recorded'):'No landing data']];
  return {created:Date.now(),fields};
 }
 function xpftShowReport(report){xpftReportCurrent=report;$('xpftReportMeta').textContent=new Date(report.created).toLocaleString();$('xpftReportData').innerHTML='<div class="tiles">'+report.fields.map(([label,value])=>`<div class="tile"><small>${label}</small><b>${value}</b></div>`).join('')+'</div>'; $('xpftReport').style.display='flex';}
@@ -3225,7 +3230,9 @@ function xpftImportPluginFlights(list){
       const s0=Number(p.start)||0,e0=s0+(Number(p.airborne_s)||0)+120;
       if(have.some(x=>x.start&&x.start<=e0&&(x.start+(Number(x.airborne_s)||0)+120)>=s0))continue;
       const lands=(p.landings||[]).map(pl=>{
-        const l={t:Number(pl.time)||s0,lat:Number(pl.lat),lon:Number(pl.lon),vs:Number(pl.vs_fpm),g:Number(pl.peak_g),gs:Number(pl.speed_kt)||0,
+        const finiteLandingValue=value=>(value===null||value===undefined||value==='')?NaN:Number(value);
+        const vsValue=finiteLandingValue(pl.vs_fpm),gValue=finiteLandingValue(pl.peak_g);
+        const l={t:Number(pl.time)||s0,lat:Number(pl.lat),lon:Number(pl.lon),vs:Number.isFinite(vsValue)?vsValue:null,g:Number.isFinite(gValue)?gValue:null,gs:Number(pl.speed_kt)||0,
           pitch:Number(pl.pitch)||0,roll:Number(pl.roll)||0,airport:xpftNearestApt(pl.lat,pl.lon,12),bounces:Number(pl.bounces)||0,
           trace:Array.isArray(pl.trace)?pl.trace:[],score:null,direct:true,vsSource:'xpft-bridge-plugin',gSource:'xpft-bridge-plugin'};
         if(Array.isArray(pl.gates)&&pl.gates.length)l.gates=pl.gates;
