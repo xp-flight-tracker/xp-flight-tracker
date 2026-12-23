@@ -1660,9 +1660,11 @@ function xpftBuildLocalFlight(f,endedAt=Date.now(),landing=null){
   const startMs=Number(f.started)||(Number(f.start)>1e9?Number(f.start)*1000:endedAt);
   const lands=landing?[landing]:(f.landings||[]);
   const first=track[0],last=track[track.length-1];
-  const dep=('dep' in f&&f.dep)?f.dep:((f.midair_start||!first)?null:xpftNearestApt(first[0],first[1],15));
+  // A page may connect after takeoff. Still infer the departure airport from the
+  // first recorded GPS fix when it is reasonably close to an airport.
+  const dep=('dep' in f&&f.dep)?f.dep:(first?xpftNearestApt(first[0],first[1],f.midair_start?35:20):null);
   const lp=lands[lands.length-1];
-  const arr=(f.arr)?f.arr:(lp&&Number.isFinite(Number(lp.lat))?xpftNearestApt(lp.lat,lp.lon,15):(last?xpftNearestApt(last[0],last[1],15):null));
+  const arr=(f.arr)?f.arr:(lp&&Number.isFinite(Number(lp.lat))?xpftNearestApt(lp.lat,lp.lon,20):(last?xpftNearestApt(last[0],last[1],20):null));
   const direct=first&&last?hav(first[0],first[1],last[0],last[1]):0;
   return {id:f.id||('local_'+startMs),start:Math.round(startMs/1000),dep:dep||null,arr:arr||null,
     airborne_s:f.started?Math.max(0,(endedAt-startMs)/1000):(Number(f.airborne_s)||0),
@@ -1670,6 +1672,21 @@ function xpftBuildLocalFlight(f,endedAt=Date.now(),landing=null){
     aircraft:f.aircraft||null,landings:lands,track,takeoff:f.takeoff||null,midair_start:!!f.midair_start,local:true,estimated:!!f.estimated};
 }
 
+// Repair old records that were incorrectly marked as mid-air starts even though
+// their first recorded GPS fixes are still close to a known departure airport.
+function xpftRepairSavedFlightRoutes(){
+  const records=xpftLocalFlights();let changed=0;
+  records.forEach(f=>{
+    if(!f||!Array.isArray(f.track)||!f.track.length)return;
+    const first=f.track[0],last=f.track[f.track.length-1],lands=Array.isArray(f.landings)?f.landings:[];
+    if(!f.dep){const dep=xpftNearestApt(first[0],first[1],35);if(dep){f.dep=dep;changed++;}}
+    if(!f.arr){const l=lands[lands.length-1],arr=l&&Number.isFinite(Number(l.lat))?xpftNearestApt(l.lat,l.lon,20):(last?xpftNearestApt(last[0],last[1],20):null);if(arr){f.arr=arr;changed++;}}
+    if(!(Number(f.dist_nm)>0)&&f.track.length>1){let d=0;for(let i=1;i<f.track.length;i++)d+=hav(Number(f.track[i-1][0]),Number(f.track[i-1][1]),Number(f.track[i][0]),Number(f.track[i][1]));if(d>0){f.dist_nm=d;changed++;}}
+  });
+  if(changed){records.sort((a,b)=>(Number(b.start)||0)-(Number(a.start)||0));try{localStorage.setItem(XPFT_LOCAL_FLIGHTS_KEY,JSON.stringify(records.slice(0,250)));}catch(e){}}
+  return changed;
+}
+try{xpftRepairSavedFlightRoutes();}catch(e){console.warn('Saved route repair',e);}
 
 let directLastSave=0, directFirstSample=true, directLastLandTs=0;
 function xpftPersistActive(force){
@@ -2631,10 +2648,13 @@ function xpftIsTrainingFlight(f){
   return (!dep&&!arr)||(!!dep!==!!arr)||(!!dep&&!!arr&&dep===arr);
 }
 function xpftFlightXp(f){
-  const dep=xpftAirportKey(f.dep),arr=xpftAirportKey(f.arr);
+  const dep=xpftAirportKey(f.dep),arr=xpftAirportKey(f.arr),dist=Math.max(0,Number(f.dist_nm)||0);
   if(!dep&&!arr)return {total:0,kind:'incomplete',parts:[{k:'Маршрут не определён',v:0}]};
+  // A long flight with one missing airport is not a landing-practice sortie.
+  // Do not award the 10-XP training bonus just because departure detection failed.
+  if((!dep||!arr)&&dist>25)return {total:0,kind:'incomplete',parts:[{k:'Не удалось определить оба аэропорта',v:0}]};
   if(!dep||!arr||dep===arr)return {total:10,kind:'training',parts:[{k:'Тренировочная посадка',v:10}]};
-  const dist=Math.max(0,Number(f.dist_nm)||0),l=f.landings&&f.landings.length?f.landings[f.landings.length-1]:null;
+  const l=f.landings&&f.landings.length?f.landings[f.landings.length-1]:null;
   const parts=[{k:'Полноценный рейс',v:100},{k:'Дистанция',v:Math.round(dist*0.5)}];
   if(l){const g=xpftLandingScore(l);parts.push({k:'Посадка · '+g.label,v:g.bonus});}
   return {total:parts.reduce((a,p)=>a+p.v,0),kind:'flight',parts};
@@ -3297,8 +3317,72 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
   if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
   const auth=firebase.auth(),db=firebase.firestore();
   const el=id=>document.getElementById(id);
-  let currentUser=null;
+  let currentUser=null,flightCloudTimer=null,flightCloudDebounce=null,flightCloudBusy=false,flightCloudApplying=false;
+  const FLIGHT_KEY="xpft_local_flights_v1";
   const message=(id,text,bad=false)=>{const node=el(id);if(node){node.textContent=text||"";node.style.color=bad?"var(--bad)":"var(--muted)";}};
+  function flightCloudStatus(text,bad=false){
+    let node=el("xpftFlightCloudStatus");
+    if(!node){const card=el("xpftProfileCard"),stats=card&&card.querySelector(".xpftProfileStats");if(!card)return;node=document.createElement("div");node.id="xpftFlightCloudStatus";node.className="hint";node.style.cssText="margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);line-height:1.5";if(stats)stats.insertAdjacentElement("afterend",node);else card.appendChild(node);}
+    node.textContent=text;node.style.color=bad?"var(--bad)":"var(--muted)";
+  }
+  function readLocalFlightArchive(){try{const a=JSON.parse(localStorage.getItem(FLIGHT_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
+  function mergeFlightArchive(a,b){
+    const byId=new Map();
+    (Array.isArray(a)?a:[]).concat(Array.isArray(b)?b:[]).forEach(f=>{
+      if(!f||typeof f!=="object")return;
+      const id=String(f.id||((f.start||f.started||"unknown")+"_"+(f.dep&&f.dep.icao||"")+"_"+(f.arr&&f.arr.icao||"")));
+      const old=byId.get(id);
+      if(!old){byId.set(id,f);return;}
+      const merged={...old,...f};
+      if((old.track||[]).length>(f.track||[]).length)merged.track=old.track;
+      if((old.landings||[]).length>(f.landings||[]).length)merged.landings=old.landings;
+      if(!f.dep&&old.dep)merged.dep=old.dep;
+      if(!f.arr&&old.arr)merged.arr=old.arr;
+      merged.dist_nm=Math.max(Number(old.dist_nm)||0,Number(f.dist_nm)||0);
+      merged.airborne_s=Math.max(Number(old.airborne_s)||0,Number(f.airborne_s)||0);
+      byId.set(id,merged);
+    });
+    return [...byId.values()].sort((x,y)=>(Number(y.start||y.started)||0)-(Number(x.start||x.started)||0)).slice(0,100);
+  }
+  function compactCloudFlight(f){
+    const out={};["id","start","dep","arr","airborne_s","dist_nm","direct_nm","max_alt","max_gs","fuel_used","aircraft","takeoff","midair_start","estimated","local"].forEach(k=>{if(f[k]!==undefined)out[k]=f[k];});
+    const track=Array.isArray(f.track)?f.track:[],limit=80;
+    out.track=track.length>limit?Array.from({length:limit},(_,i)=>track[Math.round(i*(track.length-1)/(limit-1))]):track;
+    out.landings=(Array.isArray(f.landings)?f.landings:[]).slice(-3).map(l=>{const x={};["t","lat","lon","vs","g","gs","pitch","roll","airport","bounces","score","vsSource","gSource","wind","trace"].forEach(k=>{if(l[k]!==undefined)x[k]=l[k];});return x;});
+    return out;
+  }
+  async function syncFlightArchive(user){
+    if(!user||flightCloudBusy)return;flightCloudBusy=true;
+    try{
+      const ref=db.collection("users").doc(user.uid),local=readLocalFlightArchive();let merged=[];
+      await db.runTransaction(async tx=>{
+        const snap=await tx.get(ref),data=snap.exists?snap.data():{},remote=Array.isArray(data.xpftFlightArchive)?data.xpftFlightArchive:[];
+        merged=mergeFlightArchive(remote,local);
+        const compact=merged.map(compactCloudFlight);
+        if(JSON.stringify(remote)!==JSON.stringify(compact)){
+          tx.set(ref,{xpftFlightArchive:compact,xpftFlightArchiveUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+        }
+      });
+      const combined=mergeFlightArchive(local,merged);
+      if(JSON.stringify(combined)!==JSON.stringify(local)){flightCloudApplying=true;try{localStorage.setItem(FLIGHT_KEY,JSON.stringify(combined));}finally{flightCloudApplying=false;}try{if(typeof window.loadFlights==="function")window.loadFlights();if(typeof window.refreshCareer==="function")window.refreshCareer();}catch(e){}}
+      flightCloudStatus("☁ История синхронизирована: "+combined.length+" рейсов · этот журнал доступен в Safari и Chrome.");
+    }catch(e){flightCloudStatus("☁ Не удалось синхронизировать историю: "+(e.code||e.message||e),true);console.warn("XPFT cloud flight sync",e);}
+    finally{flightCloudBusy=false;}
+  }
+  function scheduleFlightCloudSync(){
+    if(!currentUser||flightCloudApplying)return;
+    clearTimeout(flightCloudDebounce);
+    flightCloudDebounce=setTimeout(()=>syncFlightArchive(currentUser),900);
+  }
+  const originalStorageSet=Storage.prototype.setItem;
+  if(!Storage.prototype.__xpftFlightCloudWrapped){
+    Storage.prototype.setItem=function(key,value){
+      originalStorageSet.apply(this,arguments);
+      if(this===window.localStorage&&key===FLIGHT_KEY&&!flightCloudApplying)scheduleFlightCloudSync();
+    };
+    Storage.prototype.__xpftFlightCloudWrapped=true;
+  }
+  window.addEventListener("storage",e=>{if(e.key===FLIGHT_KEY&&currentUser)scheduleFlightCloudSync();});
   const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function avatar(node,url){if(!node)return;node.style.backgroundImage=url?"url("+JSON.stringify(url)+")":"";node.textContent=url?"":"✈";node.dataset.avatarData=url||"";}
   async function loadProfile(user){
@@ -3341,7 +3425,16 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     el("xpftAuthCard").style.display=user?"none":"block";
     el("xpftFriendsGate").style.display=user?"none":"block";
     el("xpftFriendsPanel").style.display=user?"block":"none";
-    if(user){loadProfile(user).then(()=>Promise.all([loadFriends(),loadFriendRequests()])).catch(e=>message("xpftProfileMessage",e.message,true));}
+    if(user){
+      loadProfile(user).then(async()=>{
+        await syncFlightArchive(user);
+        await Promise.all([loadFriends(),loadFriendRequests()]);
+        clearInterval(flightCloudTimer);
+        flightCloudTimer=setInterval(()=>{if(currentUser&&currentUser.uid===user.uid)syncFlightArchive(user);},15000);
+      }).catch(e=>message("xpftProfileMessage",e.message,true));
+    }else{
+      clearInterval(flightCloudTimer);clearTimeout(flightCloudDebounce);
+    }
   }
   async function emailAction(register){
     const email=el("xpftEmail").value.trim().toLowerCase(),password=el("xpftPassword").value;
