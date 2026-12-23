@@ -35,12 +35,17 @@ def main():
         assert response and response.status == 200, "XP Flight Tracker did not load"
 
         repaired = page.evaluate("""() => {
-            const flights = JSON.parse(localStorage.getItem("xpft_local_flights_v1") || "[]");
+            const raw = localStorage.getItem("xpft_local_flights_v1");
+            const flights = JSON.parse(raw || "[]");
             const flight = flights.find(item => item.id === "route-repair-smoke");
-            if (!flight) return {error: "test flight disappeared"};
             const code = value => typeof value === "string" ? value : (value?.icao || value?.code || "");
-            const xp = typeof xpftFlightXp === "function" ? xpftFlightXp(flight) : null;
-            return {dep: code(flight.dep), arr: code(flight.arr), xp: xp?.total, kind: xp?.kind};
+            const nearest = typeof xpftNearestApt === "function" ? xpftNearestApt(59.8, 30.26, 35) : null;
+            const repair = typeof xpftRepairSavedFlightRoutes === "function" ? xpftRepairSavedFlightRoutes() : "missing";
+            const updated = JSON.parse(localStorage.getItem("xpft_local_flights_v1") || "[]").find(item => item.id === "route-repair-smoke");
+            const xp = updated && typeof xpftFlightXp === "function" ? xpftFlightXp(updated) : null;
+            return {dep: code(updated?.dep), arr: code(updated?.arr), xp: xp?.total, kind: xp?.kind,
+                nearest: code(nearest), repair, found: !!flight, rawLength: raw?.length,
+                helpers: [typeof xpftNearestApt, typeof xpftRepairSavedFlightRoutes, typeof xpftFlightXp]};
         }""")
         assert repaired.get("dep") == "ULLI", f"Mid-air start near Pulkovo was not recovered: {repaired}"
         assert repaired.get("arr") == "UUEE", f"Landing at Sheremetyevo was not recovered: {repaired}"
