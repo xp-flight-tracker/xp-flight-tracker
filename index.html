@@ -1290,7 +1290,7 @@ html,body{background:#101318}
         <div class="card settingsCard settingsLanguage"><h3>Язык интерфейса</h3><p class="hint">Выбери язык всего интерфейса — меню, вкладок и основных элементов.</p><div class="settingRow"><div><b>Язык</b><div class="hint">Русский · English · Deutsch · 中文</div></div><select id="xpftLanguage" class="settingAction" style="min-width:150px;background:var(--bg);color:var(--text);border-color:var(--line)"><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="zh">中文</option></select></div></div>
         <div class="settingsLeft">
           <div class="card settingsCard"><h3>Внешний вид</h3><p class="hint">Настрой оформление рабочего пространства.</p>
-            <div class="settingRow"><div><b>Тема интерфейса</b><div class="hint">Фирменная тёмная тема XP Flight Tracker</div></div><span class="xpftThemeStatus"><i></i> DARK · ACTIVE</span></div>
+            <div class="settingRow"><div><b>Тема интерфейса</b><div class="hint">Выбери светлое или фирменное тёмное оформление</div></div><div class="segmented" role="group" aria-label="Тема интерфейса"><button type="button" class="settingChoice" data-theme="dark">Тёмная</button><button type="button" class="settingChoice" data-theme="light">Светлая</button></div></div><div class="hint" id="xpftThemeStatus" style="margin-top:6px">DARK · ACTIVE</div>
             <div class="settingRow"><div><b>Цвет акцента</b><div class="hint">Цвет активных элементов и навигации</div></div><div class="swatches"><button class="swatch" data-accent="#4cc9f0" title="Голубой"></button><button class="swatch" data-accent="#65a7ff" title="Синий"></button><button class="swatch" data-accent="#66d6a5" title="Мятный"></button><button class="swatch" data-accent="#b59cff" title="Фиолетовый"></button><button class="swatch" data-accent="#ffb86b" title="Янтарный"></button></div></div>
           </div>
           <div class="card settingsCard"><h3>Единицы измерения</h3><p class="hint">Единицы телеметрии и статистики полётов.</p>
@@ -1670,21 +1670,24 @@ function setUnits(isMetric) {
   applyUnits(); if (lastState) render(lastState); if ($('tab-log').classList.contains('active')) loadFlights();
 }
 $('unitImperial').onclick=()=>setUnits(false); $('unitMetric').onclick=()=>setUnits(true);
-// XP Flight Tracker uses one consistent dark appearance. Clear any legacy light-theme preference.
+// User-selectable appearance; dark remains the default for existing and new installations.
 let currentTheme='dark', currentAccent='#4cc9f0';
-try { localStorage.removeItem('xpt_theme'); currentAccent=localStorage.getItem('xpt_accent')||'#4cc9f0'; } catch(e) {}
+try { currentTheme=localStorage.getItem('xpt_theme')==='light'?'light':'dark'; currentAccent=localStorage.getItem('xpt_accent')||'#4cc9f0'; } catch(e) {}
 function applyAppearance(){
-  currentTheme='dark';
-  document.body.classList.remove('light');
-  document.documentElement.style.colorScheme='dark';
+  document.body.classList.toggle('light',currentTheme==='light');
+  document.documentElement.style.colorScheme=currentTheme;
   document.documentElement.style.setProperty('--accent',currentAccent);
   document.documentElement.style.setProperty('--swatch',currentAccent);
   document.querySelectorAll('[data-accent]').forEach(b=>{b.style.background=b.dataset.accent;b.classList.toggle('selected',b.dataset.accent===currentAccent);});
+  document.querySelectorAll('[data-theme]').forEach(b=>b.classList.toggle('selected',b.dataset.theme===currentTheme));
+  const themeStatus=document.getElementById('xpftThemeStatus');
+  if(themeStatus)themeStatus.textContent=currentTheme==='dark'?'DARK · ACTIVE':'LIGHT · ACTIVE';
   const boardFrame=document.getElementById('flightBoardFrame');
-  if(boardFrame&&boardFrame.contentWindow){try{boardFrame.contentWindow.postMessage({type:'XPFT_THEME',theme:'dark'},'*');}catch(e){}}
+  if(boardFrame&&boardFrame.contentWindow){try{boardFrame.contentWindow.postMessage({type:'XPFT_THEME',theme:currentTheme},'*');}catch(e){}}
 }
+document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{currentTheme=b.dataset.theme;try{localStorage.setItem('xpt_theme',currentTheme);}catch(e){}applyAppearance();});
 document.querySelectorAll('[data-accent]').forEach(b=>b.onclick=()=>{currentAccent=b.dataset.accent;try{localStorage.setItem('xpt_accent',currentAccent);}catch(e){}applyAppearance();});
-$('resetPrefs').onclick=()=>{if(!confirm('Сбросить настройки акцента и единиц измерения?'))return;currentTheme='dark';currentAccent='#4cc9f0';setUnits(false);xpftLanguage='ru';try{localStorage.removeItem('xpft_language');$('xpftLanguage').value='ru';xpftApplyLanguage();localStorage.removeItem('xpt_theme');localStorage.removeItem('xpt_accent');localStorage.removeItem('xpt_metric');}catch(e){}applyAppearance();};
+$('resetPrefs').onclick=()=>{if(!confirm('Сбросить тему, акцент и единицы измерения?'))return;currentTheme='dark';currentAccent='#4cc9f0';setUnits(false);xpftLanguage='ru';try{localStorage.removeItem('xpft_language');$('xpftLanguage').value='ru';xpftApplyLanguage();localStorage.setItem('xpt_theme','dark');localStorage.removeItem('xpt_accent');localStorage.removeItem('xpt_metric');}catch(e){}applyAppearance();};
 applyAppearance();
 
 // Local aircraft hangar. Selected aircraft is assigned to the active flight and displayed on map HUD.
