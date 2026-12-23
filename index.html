@@ -3367,9 +3367,9 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
   function compactCloudFlight(f){
     const out={};["id","start","dep","arr","airborne_s","dist_nm","direct_nm","max_alt","max_gs","fuel_used","takeoff","midair_start","estimated","local"].forEach(k=>{if(f[k]!==undefined)out[k]=f[k];});
     if(f.aircraft){if(typeof f.aircraft==="string")out.aircraft=f.aircraft;else{out.aircraft={};["type","model","name","registration","callsign","icao","tail"].forEach(k=>{if(f.aircraft[k]!==undefined)out.aircraft[k]=f.aircraft[k];});}}
-    const track=Array.isArray(f.track)?f.track:[],limit=80;
+    const track=Array.isArray(f.track)?f.track:[],limit=40;
     out.track=track.length>limit?Array.from({length:limit},(_,i)=>track[Math.round(i*(track.length-1)/(limit-1))]):track;
-    out.landings=(Array.isArray(f.landings)?f.landings:[]).slice(-3).map(l=>{const x={};["t","lat","lon","vs","g","gs","pitch","roll","airport","bounces","score","vsSource","gSource","wind"].forEach(k=>{if(l[k]!==undefined)x[k]=l[k];});if(Array.isArray(l.trace))x.trace=l.trace.slice(-20);return x;});
+    out.landings=(Array.isArray(f.landings)?f.landings:[]).slice(-2).map(l=>{const x={};["t","lat","lon","vs","g","gs","pitch","roll","airport","bounces","score","vsSource","gSource","wind"].forEach(k=>{if(l[k]!==undefined)x[k]=l[k];});if(Array.isArray(l.trace))x.trace=l.trace.slice(-12);return x;});
     return out;
   }
   async function syncFlightArchive(user){
@@ -3379,7 +3379,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
       await db.runTransaction(async tx=>{
         const snap=await tx.get(ref),data=snap.exists?snap.data():{},remote=Array.isArray(data.xpftFlightArchive)?data.xpftFlightArchive:[];
         merged=mergeFlightArchive(remote,local);
-        const compact=merged.slice(0,80).map(compactCloudFlight);
+        const compact=merged.slice(0,250).map(compactCloudFlight);
         if(JSON.stringify(remote)!==JSON.stringify(compact)){
           tx.set(ref,{xpftFlightArchive:compact},{merge:true});
         }
@@ -3471,12 +3471,12 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
       const landing=l?(l.vs!==null&&l.vs!==undefined&&Number.isFinite(Number(l.vs))?Math.round(Number(l.vs))+" fpm":"Посадка записана"):"Без записи посадки";
       return '<div class="xpftFriendFlight"><div class="xpftFriendFlightTop"><b>'+safe(dep)+' → '+safe(arr)+'</b><strong>'+(x.total? "+"+x.total+" XP":"0 XP")+'</strong></div><div class="hint">'+safe(date)+' · '+safe(aircraft)+'</div><div class="xpftFriendFlightMeta"><span>'+safe(friendDuration(f.airborne_s))+'</span><span>'+((Number(f.dist_nm)||0).toFixed(1))+' NM</span><span>'+safe(landing)+'</span></div></div>';
     }).join("");
-    root.innerHTML='<div class="xpftFriendProfileHead">'+avatarHtml+'<div><div class="xpftFriendProfileName">'+safe(name)+'</div><div class="hint">'+safe(data.pilotId||"")+(data.callsign?" · "+safe(data.callsign):"")+'</div>'+(data.va?'<div class="hint">Виртуальная авиакомпания: '+safe(data.va)+'</div>':'')+'</div><button type="button" class="settingAction" id="xpftCloseFriendProfile">Закрыть</button></div>'+
+    root.innerHTML='<div class="xpftFriendProfileHead">'+avatarHtml+'<div><div class="xpftFriendProfileName">'+safe(name)+'</div><div class="hint">'+safe(data.pilotId||"")+(data.callsign?" · "+safe(data.callsign):"")+'</div>'+(data.va?'<div class="hint">Виртуальная авиакомпания: '+safe(data.va)+'</div>':'')+'</div><button type="button" class="settingAction" id="xpftRefreshFriendProfile">Обновить</button><button type="button" class="settingAction" id="xpftCloseFriendProfile">Закрыть</button></div>'+
       '<div class="xpftFriendCareer"><div><small>Звание</small><b>'+safe(stats.rank)+'</b></div><div><small>Опыт</small><b>'+stats.xp.toLocaleString("ru-RU")+' XP</b></div><div><small>До следующего звания</small><b>'+(stats.next?rankNext.toLocaleString("ru-RU")+" XP":"Максимальное звание")+'</b></div></div>'+
       '<div class="xpftFriendStats"><div><small>Полных рейсов</small><b>'+stats.full+'</b></div><div><small>Тренировок</small><b>'+stats.training+'</b></div><div><small>Налёт</small><b>'+stats.hours.toFixed(1)+' ч</b></div><div><small>Дистанция</small><b>'+stats.nm.toFixed(1)+' NM</b></div><div><small>Аэропортов</small><b>'+stats.airports+'</b></div><div><small>Маршрутов</small><b>'+stats.routes+'</b></div><div><small>Посадок</small><b>'+stats.landings+'</b></div><div><small>Мягких посадок ≤180 fpm</small><b>'+stats.soft+'</b></div></div>'+
       '<div class="xpftFriendFlightsTitle"><b>Журнал рейсов</b><span class="hint">'+flights.length+' в облачном архиве</span></div>'+
       (flightRows||'<div class="xpftEmpty">В облачном архиве пока нет сохранённых рейсов. Пилоту нужно войти в свой аккаунт и включить синхронизацию журнала.</div>');
-    el("xpftCloseFriendProfile").onclick=()=>{root.style.display="none";root.innerHTML="";};
+    el("xpftRefreshFriendProfile").onclick=()=>openFriendProfile(uid,null);\n    el("xpftCloseFriendProfile").onclick=()=>{root.style.display="none";root.innerHTML="";};
     root.style.display="block";
   }
   async function openFriendProfile(uid,button){
