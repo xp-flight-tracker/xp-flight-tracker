@@ -3345,10 +3345,11 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     return [...byId.values()].sort((x,y)=>(Number(y.start||y.started)||0)-(Number(x.start||x.started)||0)).slice(0,100);
   }
   function compactCloudFlight(f){
-    const out={};["id","start","dep","arr","airborne_s","dist_nm","direct_nm","max_alt","max_gs","fuel_used","aircraft","takeoff","midair_start","estimated","local"].forEach(k=>{if(f[k]!==undefined)out[k]=f[k];});
+    const out={};["id","start","dep","arr","airborne_s","dist_nm","direct_nm","max_alt","max_gs","fuel_used","takeoff","midair_start","estimated","local"].forEach(k=>{if(f[k]!==undefined)out[k]=f[k];});
+    if(f.aircraft){if(typeof f.aircraft==="string")out.aircraft=f.aircraft;else{out.aircraft={};["type","model","name","registration","callsign","icao","tail"].forEach(k=>{if(f.aircraft[k]!==undefined)out.aircraft[k]=f.aircraft[k];});}}
     const track=Array.isArray(f.track)?f.track:[],limit=80;
     out.track=track.length>limit?Array.from({length:limit},(_,i)=>track[Math.round(i*(track.length-1)/(limit-1))]):track;
-    out.landings=(Array.isArray(f.landings)?f.landings:[]).slice(-3).map(l=>{const x={};["t","lat","lon","vs","g","gs","pitch","roll","airport","bounces","score","vsSource","gSource","wind","trace"].forEach(k=>{if(l[k]!==undefined)x[k]=l[k];});return x;});
+    out.landings=(Array.isArray(f.landings)?f.landings:[]).slice(-3).map(l=>{const x={};["t","lat","lon","vs","g","gs","pitch","roll","airport","bounces","score","vsSource","gSource","wind"].forEach(k=>{if(l[k]!==undefined)x[k]=l[k];});if(Array.isArray(l.trace))x.trace=l.trace.slice(-20);return x;});
     return out;
   }
   async function syncFlightArchive(user){
