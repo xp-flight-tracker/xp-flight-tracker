@@ -26,6 +26,19 @@ def main():
         response = page.goto(BASE, wait_until="domcontentloaded", timeout=30000)
         assert response and response.status == 200, "XP Flight Tracker did not load"
 
+        # Regression guards: grouped navigation stays expanded on desktop and an
+        # unselected chart viewer must remain hidden (no giant blank white PDF pane).
+        layout = page.evaluate("""() => ({
+            sidebar: Math.round(document.querySelector("#side").getBoundingClientRect().width),
+            groups: [...document.querySelectorAll("#side .navSection summary")].every(el => getComputedStyle(el).display !== "none"),
+            viewerHidden: document.querySelector("#xpftChartPdfViewer")?.hidden === true,
+            viewerDisplay: getComputedStyle(document.querySelector("#xpftChartPdfViewer")).display
+        })""")
+        assert layout["sidebar"] >= 220, f"Desktop sidebar collapsed unexpectedly: {layout}"
+        assert layout["groups"], f"Grouped navigation headings are hidden: {layout}"
+        assert layout["viewerHidden"] and layout["viewerDisplay"] == "none", f"Empty chart viewer is visible before selection: {layout}"
+
+
         # Verify the Volanta-inspired cockpit shell, dark default map and hangar entry point.
         page.locator('nav button[data-tab="map"]').click()
         page.wait_for_selector("#map.leaflet-container", timeout=15000)
