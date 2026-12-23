@@ -1113,6 +1113,18 @@ html,body{background:#101318}
  #hudRoute{font-size:15px!important}
 }
 </style>
+
+<style id="xpft-responsive-and-metrics-fix">
+/* Keep telemetry visible in the map flight card and prevent mobile grid regressions. */
+#hudMetrics{display:grid!important}
+@media(max-width:800px){
+  #app{height:100%;min-height:0;grid-template-columns:1fr;grid-template-rows:56px minmax(0,1fr)}
+  #side{order:0;position:relative;width:auto;min-height:0;max-height:56px;overflow:hidden}
+  #side nav{display:flex!important;flex-wrap:nowrap;align-items:center;overflow-x:auto;overflow-y:hidden}
+  #side .navSection{display:flex;flex:none;align-items:center}
+  #contentArea{order:0;min-height:0;height:100%}
+}
+</style>
 </head>
 <body>
 <div id="xpftNetworkNotice" role="status" aria-live="polite" hidden>Нет подключения к интернету. Локальные данные остаются доступны, но вход, синхронизация и внешние источники могут временно не работать.</div>
