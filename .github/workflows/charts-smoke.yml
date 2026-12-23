@@ -39,7 +39,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           for i in $(seq 1 36); do
-            if curl -fsSL https://xp-flight-tracker.github.io/xp-flight-tracker/ -o /tmp/xpft-live.html && grep -q 'charts-briefing.js?v=11' /tmp/xpft-live.html; then
+            if curl -fsSL https://xp-flight-tracker.github.io/xp-flight-tracker/ -o /tmp/xpft-live.html && grep -q 'charts-briefing.js?v=12' /tmp/xpft-live.html; then
               echo "Published charts bundle detected"
               exit 0
             fi
