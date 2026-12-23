@@ -3983,7 +3983,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
 </script>
 <!-- XPFT comprehensive feature pass -->
 <style>
-:root{--accent:#7c5cff}
+:root{--accent:#4cc9f0}
 #side nav button.active{background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 23%,transparent),color-mix(in srgb,var(--accent) 4%,transparent));box-shadow:inset 3px 0 var(--accent);border-color:color-mix(in srgb,var(--accent) 32%,transparent)}
 #contentArea>.tab:not(#tab-flightboard){padding:clamp(18px,2.8vw,36px)!important}
 #contentArea .card,#contentArea .tile{border-radius:15px;transition:border-color .18s,transform .18s}
@@ -4489,5 +4489,67 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 })();
 </script>
 
+
+<style id="xpft-icon-rail-refinement">
+/* Desktop navigation: compact icon rail; expands temporarily on hover. */
+@media (min-width:801px){
+  #app{grid-template-columns:76px minmax(0,1fr)!important}
+  #side{position:relative;z-index:80;width:76px;min-width:76px;overflow:visible;transition:width .2s ease,box-shadow .2s ease}
+  #side>header{height:76px;min-height:76px;padding:12px 8px;justify-content:center;gap:0;border-bottom:1px solid rgba(108,132,165,.16)}
+  #side>header h1,#side>header #status{display:none}
+  #side>header .dot{position:absolute;top:9px;right:9px;width:7px;height:7px}
+  #side nav{padding:12px 9px;gap:7px;overflow:visible;border-bottom:0}
+  #side .navSection{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0}
+  #side .navSection+.navSection{border-top:1px solid rgba(108,132,165,.13);padding-top:9px;margin-top:2px}
+  #side .navSection summary,#side .navPinnedTitle{display:none!important}
+  #side nav button{position:relative;width:56px;height:48px;min-height:48px;margin:0 auto;padding:0;justify-content:center;gap:0;border-radius:12px;color:transparent;font-size:0;overflow:visible}
+  #side nav button::before{width:24px;height:24px;margin:0;font-size:18px;color:#91a8c3;opacity:1}
+  #side nav button.active{background:linear-gradient(145deg,rgba(76,201,240,.2),rgba(76,201,240,.07));border-color:rgba(76,201,240,.28);box-shadow:inset 3px 0 #4cc9f0,0 4px 14px rgba(0,0,0,.12)}
+  #side nav button.active::before{color:#75dafa}
+  #side nav button:hover{background:rgba(76,201,240,.1);border-color:rgba(76,201,240,.2)}
+  #side.xpft-nav-expanded{position:absolute;inset:0 auto 0 0;width:252px;min-width:252px;box-shadow:18px 0 38px rgba(0,0,0,.38);background:linear-gradient(180deg,#101d30 0%,#0b1423 100%);border-right:1px solid rgba(76,201,240,.22)}
+  #side.xpft-nav-expanded>header{height:auto;min-height:76px;padding:17px 16px;justify-content:flex-start;gap:11px}
+  #side.xpft-nav-expanded>header h1{display:block;font-size:13px;letter-spacing:.65px}
+  #side.xpft-nav-expanded>header #status{display:block;position:absolute;left:61px;top:45px;font-size:10px}
+  #side.xpft-nav-expanded>header .dot{position:static;width:9px;height:9px}
+  #side.xpft-nav-expanded nav{padding:12px;gap:7px}
+  #side.xpft-nav-expanded .navSection{gap:5px}
+  #side.xpft-nav-expanded .navSection+.navSection{padding-top:10px;margin-top:3px}
+  #side.xpft-nav-expanded .navSection summary{display:block!important;padding:4px 10px 3px;color:#7086a2;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;list-style:none}
+  #side.xpft-nav-expanded .navPinnedTitle{display:block!important;padding:4px 10px 3px;color:#7086a2;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+  #side.xpft-nav-expanded nav button{width:100%;height:42px;min-height:42px;margin:0;padding:10px 12px;justify-content:flex-start;gap:12px;color:#a9b9ce;font-size:12px;text-align:left}
+  #side.xpft-nav-expanded nav button::before{width:22px;height:22px;flex:0 0 22px;font-size:16px}
+  #side.xpft-nav-expanded nav button.active{color:#e5f8ff}
+  #side.xpft-nav-expanded nav button.active::before{color:#75dafa}
+}
+@media(max-width:800px){
+  #side nav button{color:var(--text)}
+}
+</style>
+<script id="xpft-icon-rail-controller">
+(function(){
+  var side=document.getElementById('side');
+  if(!side)return;
+  var desktop=window.matchMedia('(min-width:801px)');
+  function collapse(){side.classList.remove('xpft-nav-expanded');}
+  function expand(){if(desktop.matches)side.classList.add('xpft-nav-expanded');}
+  side.addEventListener('pointerenter',expand);
+  side.addEventListener('pointerleave',collapse);
+  side.addEventListener('click',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('nav button[data-tab]'))collapse();
+  },true);
+  function labels(){
+    side.querySelectorAll('nav button[data-tab]').forEach(function(b){
+      var label=(b.textContent||'').trim();
+      b.setAttribute('title',label);
+      b.setAttribute('aria-label',label);
+    });
+    if(!desktop.matches)collapse();
+  }
+  labels();
+  if(desktop.addEventListener)desktop.addEventListener('change',labels);
+  else if(desktop.addListener)desktop.addListener(labels);
+})();
+</script>
 </body>
 </html>
