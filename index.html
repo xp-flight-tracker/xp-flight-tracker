@@ -4539,5 +4539,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 @media(max-width:700px){#contentArea>.tab{padding:16px 12px 24px}.pageTop{align-items:flex-start;flex-direction:column;gap:8px}}
 </style>
+<script id="xpft-icon-rail-controller">
+(function(){
+  var side=document.getElementById('side');
+  if(!side)return;
+  var desktop=window.matchMedia('(min-width:801px)');
+  function collapse(){side.classList.remove('xpft-nav-expanded');}
+  function expand(){if(desktop.matches)side.classList.add('xpft-nav-expanded');}
+  side.addEventListener('pointerenter',expand);
+  side.addEventListener('pointerleave',collapse);
+  side.addEventListener('click',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('nav button[data-tab]'))collapse();
+  },true);
+  function labels(){
+    side.querySelectorAll('nav button[data-tab]').forEach(function(b){
+      var label=(b.textContent||'').trim();
+      b.setAttribute('title',label);
+      b.setAttribute('aria-label',label);
+    });
+    if(!desktop.matches)collapse();
+  }
+  labels();
+  if(desktop.addEventListener)desktop.addEventListener('change',labels);
+  else if(desktop.addListener)desktop.addListener(labels);
+})();
+</script>
 </body>
 </html>
