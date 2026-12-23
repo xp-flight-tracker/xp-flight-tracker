@@ -953,6 +953,106 @@ button{border-radius:9px}
 #tab-profile .xpftFriendProfile button:hover{filter:brightness(1.12)}
 @media(max-width:560px){#tab-profile .xpftFriendProfile{padding:15px}#tab-profile .xpftFriendCard{gap:10px}#tab-profile .xpftFriendCard .settingAction{width:100%}}
 </style>
+
+<style id="xpft-volanta-inspired-cockpit">
+/* XPFT cockpit polish: map-first layout, compact icon rail, photographic hangar. */
+:root{
+  --bg:#101318;--panel:#171b22;--card:#1b2028;--line:#303741;
+  --text:#edf1f6;--muted:#929ba8;--accent:#58b9e8;
+}
+html,body{background:#101318}
+#app{grid-template-columns:76px minmax(0,1fr);transition:grid-template-columns .2s ease}
+#side{
+  width:76px;overflow:visible;z-index:1200;position:relative;
+  background:rgba(17,20,26,.98);border-right:1px solid #292f38;
+  box-shadow:5px 0 24px rgba(0,0,0,.22);transition:width .2s ease;
+}
+#app:has(#side:hover){grid-template-columns:226px minmax(0,1fr)}
+#side header{height:68px;padding:12px;justify-content:center;gap:0;border-bottom:1px solid #292f38}
+#side header .dot{width:13px;height:13px;flex:none;box-shadow:0 0 13px rgba(88,185,232,.35)}
+#side header h1,#side header #status{display:none}
+#side header::before{display:grid;content:"✈";width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#17384b,#16232f);border:1px solid #31566b;color:#8bdcff;font-size:18px}
+#side nav{padding:12px 9px;gap:5px;overflow-x:hidden}
+#side .navSection{border:0;background:transparent;padding:0;margin:0}
+#side .navSection summary,#side .navPinnedTitle{display:none}
+#side nav button{
+  position:relative;display:flex;align-items:center;justify-content:flex-start;
+  width:100%;height:44px;margin:3px 0;padding:0 13px;border:1px solid transparent;
+  border-radius:10px;background:transparent;color:transparent;font-size:0;white-space:nowrap;
+}
+#side nav button::before{display:grid;place-items:center;width:22px;min-width:22px;margin:0;color:#8f9aa8;font-size:19px}
+#side nav button.active{background:#202a35;border:1px solid #354454;box-shadow:inset 3px 0 var(--accent)}
+#side nav button.active::before{color:#8bdcff}
+#side nav button:hover{background:#202832;color:transparent}
+#app:has(#side:hover) #side{width:226px}
+#app:has(#side:hover) #side header{justify-content:flex-start;padding:15px 17px;gap:10px}
+#app:has(#side:hover) #side header::before{display:none}
+#app:has(#side:hover) #side header h1{display:block;flex:1;flex-basis:auto;font-size:12px;letter-spacing:.8px}
+#app:has(#side:hover) #side header #status{display:block;flex-basis:100%;font-size:10px;color:var(--muted)}
+#app:has(#side:hover) #side header{flex-wrap:wrap}
+#app:has(#side:hover) #side nav button{height:40px;padding:0 12px;color:#c8d1dc;font-size:12px}
+#app:has(#side:hover) #side nav button::before{margin-right:10px}
+#app:has(#side:hover) #side nav button.active{color:#eaf7ff}
+#contentArea{background:#101318}
+#map{background:#171b20}
+#mapHud{inset:14px 16px auto;gap:12px}
+.hudbox{background:rgba(20,24,30,.92);border:1px solid rgba(155,174,194,.18);border-radius:11px;box-shadow:0 12px 32px rgba(0,0,0,.3);backdrop-filter:blur(16px)}
+#brandHud{min-width:190px;padding:11px 14px}
+.hudPlane{background:#1d3442;color:#8bdcff}
+#airportSearch{background:rgba(20,24,30,.94);border-color:#39424d;border-radius:9px;height:40px}
+#hudRight{width:300px}
+#simStatusHud{border-radius:9px;background:rgba(20,24,30,.92)}
+#activeFlightHud{padding:14px;border-radius:11px}
+#activeFlightHud .hudHead{font-size:10px}
+#hudTabBar{display:flex;gap:5px;margin:0 0 10px}
+#hudTabBar button{border:0;border-radius:7px;background:transparent;color:#9ba7b5;padding:7px 10px;font-size:10px}
+#hudTabBar button.active{background:#263746;color:#a8e2ff}
+#flightDetailPanel{border-radius:11px;border-color:rgba(155,174,194,.2);box-shadow:0 14px 38px rgba(0,0,0,.38)}
+#tab-fleet{padding:26px clamp(16px,2.4vw,34px)!important}
+#tab-fleet .pageTop{margin-bottom:18px}
+#tab-fleet .pageTop h2{font-size:25px;letter-spacing:-.5px}
+#tab-fleet .fleetOverview{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+#tab-fleet .fleetOverviewItem{background:#191f27;border:1px solid #303945;border-radius:9px;padding:10px 14px;min-width:150px}
+#tab-fleet .fleetGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px;margin-top:12px}
+#tab-fleet .fleetCard{position:relative;background:#191e25;border:1px solid #343c46;border-radius:12px;overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s}
+#tab-fleet .fleetCard:hover{transform:translateY(-2px);border-color:#54748a;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+#tab-fleet .fleetCard.isSelected{border-color:#58b9e8;box-shadow:0 0 0 1px rgba(88,185,232,.2)}
+#tab-fleet .fleetPhotoWrap{position:relative;height:178px;background:#252c34;overflow:hidden}
+#tab-fleet .fleetPhotoWrap::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent,rgba(0,0,0,.72));pointer-events:none}
+#tab-fleet .fleetPhotoWrap img{height:100%;width:100%;object-fit:cover;transition:transform .35s}
+#tab-fleet .fleetCard:hover .fleetPhotoWrap img{transform:scale(1.035)}
+#tab-fleet .fleetStatus{position:absolute;z-index:2;top:11px;right:11px;padding:5px 8px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(13,17,22,.72);color:#e7f4fb;font-size:9px;letter-spacing:.7px;font-weight:800;backdrop-filter:blur(8px)}
+#tab-fleet .fleetInfo{padding:13px 14px 14px}
+#tab-fleet .fleetInfo h3{font-size:16px;letter-spacing:-.2px}
+#tab-fleet .fleetReg{font-size:11px;letter-spacing:1px;color:#8bdcff}
+#tab-fleet .fleetMeta{font-size:11px;color:#9aa5b2}
+#tab-fleet .fleetActions{margin-top:12px}
+#tab-fleet .fleetSelectBtn{background:#243a49!important;border:1px solid #3e6176!important;color:#c7efff!important;border-radius:7px}
+#tab-fleet .fleetMore summary{border-color:#3a424c;background:#222831;color:#d1d9e2}
+#tab-fleet .fleetMenu{background:#202731;border-color:#3a4652}
+#tab-fleet .fleetPhotoCredit{display:block;padding:5px 12px 0;background:#191e25;color:#7f8b98}
+#tab-fleet .fleetAddModes{max-width:920px}
+#tab-fleet .fleetMode{background:#191f27!important;border-color:#343d48!important;border-radius:10px}
+#tab-log .jcard{background:#191f27;border-color:#303945;border-radius:11px}
+#tab-xp .card,#tab-live .card,#tab-log .card{background:#191f27;border-color:#303945}
+@media(max-width:800px){
+ #app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ #side{width:auto;max-height:112px;overflow:auto}
+ #side header{display:none}
+ #side nav{display:flex;flex-wrap:nowrap;overflow-x:auto;padding:6px}
+ #side .navSection{display:flex;flex:none}
+ #side nav button{width:44px;min-width:44px;height:42px;padding:0;justify-content:center}
+ #side nav button::before{margin:0}
+ #side nav button:not([data-tab]){display:none}
+ #app:has(#side:hover){grid-template-columns:1fr}
+ #app:has(#side:hover) #side{width:auto}
+ #app:has(#side:hover) #side nav button{width:44px;min-width:44px;padding:0;color:transparent;font-size:0}
+ #app:has(#side:hover) #side nav button::before{margin:0}
+ #mapHud{inset:8px;flex-wrap:wrap}
+ #brandHud{min-width:0}
+ #hudRight{width:min(270px,100%)}
+}
+</style>
 </head>
 <body>
 <div id="xpftNetworkNotice" role="status" aria-live="polite" hidden>Нет подключения к интернету. Локальные данные остаются доступны, но вход, синхронизация и внешние источники могут временно не работать.</div>
