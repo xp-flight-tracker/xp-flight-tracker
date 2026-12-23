@@ -894,6 +894,26 @@ button{border-radius:9px}
 #tab-charts .chartProvider em{font-size:12px;color:var(--accent);font-style:normal;font-weight:700;margin-top:auto}
 #tab-charts .chartsWarning{margin-top:14px;padding:12px 14px;border-radius:10px;line-height:1.5}
 #tab-profile .xpftFriendsList,#tab-profile .xpftFriendCard{min-width:0}
+#tab-profile .xpftFriendCard{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#tab-profile .xpftFriendInfo{flex:1;min-width:120px}
+#tab-profile .xpftFriendProfile{max-width:1100px;padding:20px}
+#tab-profile .xpftFriendProfileHead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+#tab-profile .xpftFriendProfileHead>div:nth-child(2){flex:1;min-width:150px}
+#tab-profile .xpftFriendProfileAvatar{width:64px;height:64px;flex:0 0 64px;object-fit:cover;border-radius:15px;border:1px solid var(--line);background:var(--panel)}
+#tab-profile .xpftFriendAvatarFallback{display:grid;place-items:center;font-size:27px}
+#tab-profile .xpftFriendProfileName{font-size:20px;font-weight:800;margin-bottom:4px}
+#tab-profile .xpftFriendCareer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+#tab-profile .xpftFriendCareer>div,#tab-profile .xpftFriendStats>div{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-width:0}
+#tab-profile .xpftFriendCareer small,#tab-profile .xpftFriendStats small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+#tab-profile .xpftFriendCareer b{font-size:16px}
+#tab-profile .xpftFriendStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 18px}
+#tab-profile .xpftFriendStats b{font-size:15px}
+#tab-profile .xpftFriendFlightsTitle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 9px}
+#tab-profile .xpftFriendFlight{padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin:8px 0}
+#tab-profile .xpftFriendFlightTop{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+#tab-profile .xpftFriendFlightTop strong{color:var(--accent);white-space:nowrap}
+#tab-profile .xpftFriendFlightMeta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:7px}
+@media(max-width:650px){#tab-profile .xpftFriendCareer{grid-template-columns:1fr}#tab-profile .xpftFriendStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #tab-profile .xpftFriendCard{border-radius:12px;padding:14px}
 @media(max-width:760px){
  #contentArea .pageTop{align-items:flex-start}
@@ -1212,7 +1232,7 @@ button{border-radius:9px}
       <div id="xpftProfileMessage" class="hint" role="status" style="margin-top:10px"></div>
       <div class="xpftProfileStats"><div><small>Друзья</small><b id="xpftFriendCount">0</b></div><div><small>Статус</small><b>Онлайн аккаунт</b></div></div>
     </div>
-  <div id="xpftFriendsPane" style="display:none"><div class="pageTop"><div><h2>Друзья</h2><p>Добавляй пилотов и открывай их профили.</p></div><span class="pill air">PILOT NETWORK</span></div><div class="card" id="xpftFriendsGate"><div class="hint">Сначала войди в аккаунт в разделе Pilot Center.</div></div><div class="card" id="xpftFriendsPanel" style="display:none"><h3>Добавить пилота</h3><div class="xpftFriendAdd"><input id="xpftFriendId" type="text" placeholder="Pilot ID, например XP-A1B2C3D4"><button id="xpftAddFriendBtn" class="settingAction">＋ Отправить запрос</button></div><div class="hint" style="margin-top:6px">Найди пилота по его персональному Pilot ID. Запрос должен быть принят.</div><div id="xpftFriendsMessage" class="hint" role="status" style="margin-top:8px"></div><div class="xpftRequestsBlock"><h3>Входящие запросы</h3><div id="xpftIncomingRequests" class="xpftFriendsList"><div class="xpftEmpty">Загрузка…</div></div></div><div class="xpftRequestsBlock"><h3>Отправленные запросы</h3><div id="xpftSentRequests" class="xpftFriendsList"><div class="xpftEmpty">Загрузка…</div></div></div><h3 style="margin-top:18px">Мои друзья</h3><div id="xpftFriendsList" class="xpftFriendsList"><div class="hint">Загрузка…</div></div></div></div></section>
+  <div id="xpftFriendsPane" style="display:none"><div class="pageTop"><div><h2>Друзья</h2><p>Добавляй пилотов и открывай их профили.</p></div><span class="pill air">PILOT NETWORK</span></div><div class="card" id="xpftFriendsGate"><div class="hint">Сначала войди в аккаунт в разделе Pilot Center.</div></div><div class="card" id="xpftFriendsPanel" style="display:none"><h3>Добавить пилота</h3><div class="xpftFriendAdd"><input id="xpftFriendId" type="text" placeholder="Pilot ID, например XP-A1B2C3D4"><button id="xpftAddFriendBtn" class="settingAction">＋ Отправить запрос</button></div><div class="hint" style="margin-top:6px">Найди пилота по его персональному Pilot ID. Запрос должен быть принят.</div><div id="xpftFriendsMessage" class="hint" role="status" style="margin-top:8px"></div><div class="xpftRequestsBlock"><h3>Входящие запросы</h3><div id="xpftIncomingRequests" class="xpftFriendsList"><div class="xpftEmpty">Загрузка…</div></div></div><div class="xpftRequestsBlock"><h3>Отправленные запросы</h3><div id="xpftSentRequests" class="xpftFriendsList"><div class="xpftEmpty">Загрузка…</div></div></div><h3 style="margin-top:18px">Мои друзья</h3><div id="xpftFriendsList" class="xpftFriendsList"><div class="hint">Загрузка…</div></div><div id="xpftFriendProfile" class="card xpftFriendProfile" style="display:none;margin-top:14px"></div></div></div></section>
   </main>
 </div>
 
@@ -3411,17 +3431,78 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     el("xpftSignedEmail").textContent=user.email||"";
     el("xpftAvatarPreview").dataset.avatarData=data.avatarUrl||user.photoURL||"";avatar(el("xpftAvatarPreview"),data.avatarUrl||user.photoURL||"");
   }
+  function friendAirport(v){return typeof v==="string"?v:(v&&(v.icao||v.code||v.name))||"—";}
+  function friendDuration(sec){sec=Math.max(0,Math.round(Number(sec)||0));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?h+" ч "+String(m).padStart(2,"0")+" мин":m+" мин";}
+  function friendFlightXp(f){
+    const dep=friendAirport(f.dep),arr=friendAirport(f.arr),nm=Math.max(0,Number(f.dist_nm)||0);
+    if(dep==="—"&&arr==="—")return {total:0,kind:"incomplete"};
+    if((dep==="—"||arr==="—")&&nm>25)return {total:0,kind:"incomplete"};
+    if(dep==="—"||arr==="—"||dep===arr)return {total:10,kind:"training"};
+    const l=(f.landings||[]).slice(-1)[0];let bonus=0;
+    if(l){
+      let score=l.score!==null&&l.score!==undefined&&Number.isFinite(Number(l.score))?Number(l.score):null;
+      if(score===null&&l.vs!==null&&l.vs!==undefined&&Number.isFinite(Number(l.vs))){
+        const vs=Math.abs(Number(l.vs)),g=l.g===null||l.g===undefined?NaN:Number(l.g);
+        score=vs<=60?100:vs<=120?95:vs<=180?88:vs<=250?78:vs<=350?62:vs<=500?40:20;
+        if(Number.isFinite(g))score-=g<=1.2?0:g<=1.4?3:g<=1.6?8:g<=1.9?16:28;
+        score=Math.max(0,Math.min(100,score-8*(Number(l.bounces)||0)));
+      }
+      bonus=score===null?10:score>=90?100:score>=75?60:score>=55?30:10;
+    }
+    return {total:100+Math.round(nm*.5)+bonus,kind:"flight"};
+  }
+  function friendCareerStats(flights){
+    const rows=flights.map(f=>({f,x:friendFlightXp(f)})),full=rows.filter(r=>r.x.kind==="flight"),training=rows.filter(r=>r.x.kind==="training");
+    const xp=rows.reduce((n,r)=>n+r.x.total,0),secs=full.reduce((n,r)=>n+(Number(r.f.airborne_s)||0),0),nm=full.reduce((n,r)=>n+(Number(r.f.dist_nm)||0),0);
+    const ranks=[["Курсант",0],["Стажёр",750],["Второй пилот",3000],["Капитан",10000],["Старший капитан",25000],["Инструктор",50000],["Мастер-пилот",90000]];
+    let rank=ranks[0];for(const r of ranks)if(xp>=r[1])rank=r;
+    const airports=new Set(),routes=new Set();let soft=0,landings=0;
+    full.forEach(({f})=>{const d=friendAirport(f.dep),a=friendAirport(f.arr);if(d!=="—")airports.add(d);if(a!=="—")airports.add(a);if(d!=="—"&&a!=="—")routes.add(d+" → "+a);(f.landings||[]).forEach(l=>{landings++;if(l.vs!==null&&l.vs!==undefined&&Number.isFinite(Number(l.vs))&&Math.abs(Number(l.vs))<=180)soft++;});});
+    return {xp,rank:rank[0],next:ranks[ranks.indexOf(rank)+1]||null,full:full.length,training:training.length,hours:secs/3600,nm,airports:airports.size,routes:routes.size,landings,soft,rows};
+  }
+  function renderFriendProfile(uid,data){
+    const root=el("xpftFriendProfile"),flights=Array.isArray(data.xpftFlightArchive)?data.xpftFlightArchive.slice().sort((a,b)=>(Number(b.start)||0)-(Number(a.start)||0)):[],stats=friendCareerStats(flights);
+    const name=data.displayName||"Pilot",avatarUrl=data.avatarUrl||"",avatarHtml=/^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(avatarUrl)?'<img class="xpftFriendProfileAvatar" alt="" src="'+safe(avatarUrl)+'">':'<div class="xpftFriendProfileAvatar xpftFriendAvatarFallback">✈</div>';
+    const rankNext=stats.next?Math.max(0,stats.next[1]-stats.xp):0;
+    const flightRows=stats.rows.map(({f,x})=>{
+      const l=(f.landings||[]).slice(-1)[0],dep=friendAirport(f.dep),arr=friendAirport(f.arr),stamp=Number(f.start)||0,date=stamp?new Date(stamp*1000).toLocaleString("ru-RU",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Дата не указана";
+      const aircraft=f.aircraft?(typeof f.aircraft==="string"?f.aircraft:(f.aircraft.type||f.aircraft.model||f.aircraft.name||"Самолёт не указан")):"Самолёт не указан";
+      const landing=l?(l.vs!==null&&l.vs!==undefined&&Number.isFinite(Number(l.vs))?Math.round(Number(l.vs))+" fpm":"Посадка записана"):"Без записи посадки";
+      return '<div class="xpftFriendFlight"><div class="xpftFriendFlightTop"><b>'+safe(dep)+' → '+safe(arr)+'</b><strong>'+(x.total? "+"+x.total+" XP":"0 XP")+'</strong></div><div class="hint">'+safe(date)+' · '+safe(aircraft)+'</div><div class="xpftFriendFlightMeta"><span>'+safe(friendDuration(f.airborne_s))+'</span><span>'+((Number(f.dist_nm)||0).toFixed(1))+' NM</span><span>'+safe(landing)+'</span></div></div>';
+    }).join("");
+    root.innerHTML='<div class="xpftFriendProfileHead">'+avatarHtml+'<div><div class="xpftFriendProfileName">'+safe(name)+'</div><div class="hint">'+safe(data.pilotId||"")+(data.callsign?" · "+safe(data.callsign):"")+'</div>'+(data.va?'<div class="hint">Виртуальная авиакомпания: '+safe(data.va)+'</div>':'')+'</div><button type="button" class="settingAction" id="xpftCloseFriendProfile">Закрыть</button></div>'+
+      '<div class="xpftFriendCareer"><div><small>Звание</small><b>'+safe(stats.rank)+'</b></div><div><small>Опыт</small><b>'+stats.xp.toLocaleString("ru-RU")+' XP</b></div><div><small>До следующего звания</small><b>'+(stats.next?rankNext.toLocaleString("ru-RU")+" XP":"Максимальное звание")+'</b></div></div>'+
+      '<div class="xpftFriendStats"><div><small>Полных рейсов</small><b>'+stats.full+'</b></div><div><small>Тренировок</small><b>'+stats.training+'</b></div><div><small>Налёт</small><b>'+stats.hours.toFixed(1)+' ч</b></div><div><small>Дистанция</small><b>'+stats.nm.toFixed(1)+' NM</b></div><div><small>Аэропортов</small><b>'+stats.airports+'</b></div><div><small>Маршрутов</small><b>'+stats.routes+'</b></div><div><small>Посадок</small><b>'+stats.landings+'</b></div><div><small>Мягких посадок ≤180 fpm</small><b>'+stats.soft+'</b></div></div>'+
+      '<div class="xpftFriendFlightsTitle"><b>Журнал рейсов</b><span class="hint">'+flights.length+' в облачном архиве</span></div>'+
+      (flightRows||'<div class="xpftEmpty">В облачном архиве пока нет сохранённых рейсов. Пилоту нужно войти в свой аккаунт и включить синхронизацию журнала.</div>');
+    el("xpftCloseFriendProfile").onclick=()=>{root.style.display="none";root.innerHTML="";};
+    root.style.display="block";
+  }
+  async function openFriendProfile(uid,button){
+    const root=el("xpftFriendProfile");if(!currentUser||!root)return;
+    root.style.display="block";root.innerHTML='<div class="hint">Загружаю профиль пилота и историю рейсов…</div>';
+    try{
+      const relation=await db.collection("users").doc(currentUser.uid).collection("friends").doc(uid).get();
+      if(!relation.exists)throw new Error("Профиль доступен только после подтверждения дружбы.");
+      const snap=await db.collection("users").doc(uid).get();
+      if(!snap.exists)throw new Error("Профиль пилота не найден.");
+      renderFriendProfile(uid,snap.data()||{});
+      root.scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(e){root.innerHTML='<div class="hint" style="color:var(--bad)">Не удалось загрузить профиль: '+safe(e.message||e)+'</div><button type="button" class="settingAction" id="xpftRetryFriendProfile">Повторить</button>';el("xpftRetryFriendProfile").onclick=()=>openFriendProfile(uid,button);}
+  }
   async function loadFriends(){
     if(!currentUser)return;
     const snap=await db.collection("users").doc(currentUser.uid).collection("friends").get();
     el("xpftFriendCount").textContent=snap.size;
-    const root=el("xpftFriendsList");
-    if(!snap.size){root.innerHTML='<div class="xpftEmpty">Пока друзей нет. Добавь пилота по email выше.</div>';return;}
+    const root=el("xpftFriendsList"),profile=el("xpftFriendProfile");
+    if(profile){profile.style.display="none";profile.innerHTML="";}
+    if(!snap.size){root.innerHTML='<div class="xpftEmpty">Пока друзей нет. Добавь пилота по Pilot ID выше.</div>';return;}
     root.innerHTML=snap.docs.map(doc=>{
-      const f=doc.data();
-      const img=f.avatarUrl?'<div class="xpftAvatar" style="background-image:url('+safe(f.avatarUrl)+')"></div>':'<div class="xpftAvatar">✈</div>';
-      return '<div class="xpftFriendCard">'+img+'<div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.pilotId||"")+'</small></div></div>';
+      const f=doc.data(),avatarUrl=f.avatarUrl||"";
+      const img=/^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(avatarUrl)?'<img class="xpftAvatar" alt="" src="'+safe(avatarUrl)+'">':'<div class="xpftAvatar">✈</div>';
+      return '<div class="xpftFriendCard">'+img+'<div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.pilotId||"")+'</small></div><button type="button" class="settingAction xpftOpenFriend" data-uid="'+safe(doc.id)+'">Профиль ↗</button></div>';
     }).join("");
+    root.querySelectorAll(".xpftOpenFriend").forEach(btn=>btn.onclick=()=>openFriendProfile(btn.dataset.uid,btn));
   }
   function setSignedIn(user){
     const guestInvite=el("xpftGuestInvite");if(guestInvite){let dismissed=false;try{dismissed=sessionStorage.getItem("xpft_guest_invite_dismissed_session")==="1";}catch(e){}guestInvite.style.display=(user||dismissed)?"none":"block";}
