@@ -656,6 +656,23 @@ button{border-radius:9px}
 .achFilters button.active{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
 .achPager{justify-content:space-between}.achPager button:disabled{opacity:.35;cursor:default}
 @media(max-width:700px){.achGrid{grid-template-columns:1fr!important}}
+
+/* XPFT map selection and friend-flight presentation refinements */
+#hudFleetControls{display:none!important}
+body.xpftFriendViewing #hudFleetControls{display:none!important}
+#map .leaflet-control-layers-list{min-width:190px;padding:7px 9px}
+#map .leaflet-control-layers label{display:flex;align-items:center;gap:8px;padding:5px 2px;color:#dce6ef;font-size:12px}
+#map .leaflet-control-layers input{accent-color:#4cc9f0}
+.xpftFriendFlight{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(28,42,59,.96),rgba(17,26,39,.98));border:1px solid rgba(115,157,190,.2);border-radius:13px;padding:15px 16px;margin:10px 0;box-shadow:0 8px 22px rgba(0,0,0,.13)}
+.xpftFriendFlightTop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.xpftFriendFlightTop b{font-size:16px;letter-spacing:.25px}
+.xpftFriendFlightTop strong{color:#81d9f5;font-size:12px;white-space:nowrap}
+.xpftFriendFlight .hint{margin-top:6px;line-height:1.5}
+.xpftFriendFlightMeta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.xpftFriendFlightMeta span{padding:6px 9px;border-radius:7px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.055);font-size:11px;color:#c6d4e3}
+.xpftFriendFlight .xpftFriendShowRoute{margin-top:13px}
+.xpftFriendEta{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;border-radius:9px;background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.18)}
+.xpftFriendEta small{font-size:9px;letter-spacing:1px;color:#8cae9e}.xpftFriendEta b{font-size:17px;color:#7ce0ac;font-variant-numeric:tabular-nums}
 </style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
@@ -1382,7 +1399,7 @@ html,body{background:#101318}
           <div class="hudMetric"><label>VERTICAL</label><b id="hudVs">— fpm</b></div><div class="hudMetric"><label>FLIGHT TIME</label><b id="hudTime">—</b></div>
         </div>
         <div id="hudAircraft"><div id="hudAircraftIcon">✈</div><div id="hudAircraftText"><b id="hudAcftName">Aircraft not detected</b><small id="hudAcftInfo">Waiting for simulator telemetry</small></div><span id="hudAircraftTag">XP</span></div>
-        <div id="hudFleetControls"><select id="hudFleetSelect" aria-label="Выбрать самолёт для рейса"><option value="">Авто / самолёт</option></select><button id="hudFleetAdd" title="Добавить самолёт в парк">＋</button></div></div>
+        </div>
         <div id="hudStatisticsPanel" class="hudPanelTab"><div id="hudStatsGrid"><div class="hudStatCard"><small>FLIGHT TIME</small><b id="tabStatTime">—</b></div><div class="hudStatCard"><small>DISTANCE</small><b id="tabStatDistance">—</b></div><div class="hudStatCard"><small>MAX ALTITUDE</small><b id="tabStatMaxAlt">—</b></div><div class="hudStatCard"><small>MAX SPEED</small><b id="tabStatMaxSpeed">—</b></div><div class="hudStatCard"><small>LANDINGS</small><b id="tabStatLandings">0</b></div><div class="hudStatCard"><small>LAST TOUCHDOWN</small><b id="tabStatLanding">—</b></div></div></div>
         <div id="hudNowPanel" class="hudPanelTab"><div class="hudNowRow"><span>Simulator</span><b id="nowSim">Waiting</b></div><div class="hudNowRow"><span>Phase</span><b id="nowPhase">—</b></div><div class="hudNowRow"><span>Altitude</span><b id="nowAlt">—</b></div><div class="hudNowRow"><span>Ground speed</span><b id="nowGs">—</b></div><div class="hudNowRow"><span>Vertical speed</span><b id="nowVs">—</b></div><div class="hudNowRow"><span>Heading</span><b id="nowHdg">—</b></div><div class="hudNowRow"><span>Fuel</span><b id="nowFuel">—</b></div><div class="hudNowRow"><span>G-force</span><b id="nowG">—</b></div></div>
         <div id="hudLiveMini"><div class="mini"><label>ALTITUDE</label><b id="miniAlt">—</b></div><div class="mini"><label>GROUND SPEED</label><b id="miniGs">—</b></div><div class="mini"><label>VERTICAL</label><b id="miniVs">—</b></div></div>
@@ -1682,8 +1699,7 @@ function persistFleet(){try{const serialized=JSON.stringify(localFleet);localSto
 function fleetAircraft(){return localFleet.find(a=>a.id===selectedFleetId)||null;}
 function fleetLabel(a){return a?[a.type||'Aircraft',a.registration||a.callsign].filter(Boolean).join(' · '):'Авто / самолёт';}
 function refreshFleetSelect(){const sel=$('hudFleetSelect');if(!sel)return;sel.innerHTML='<option value="">Авто / самолёт</option>'+localFleet.map(a=>`<option value="${a.id}">${fleetLabel(a).replace(/[<>&\"']/g,'')}</option>`).join('');sel.value=selectedFleetId;}
-$('hudFleetSelect').onchange=()=>{selectedFleetId=$('hudFleetSelect').value;persistFleet();if(directFlight)directFlight.aircraft=fleetAircraft()?{...fleetAircraft()}:null;refreshAircraftHud(lastState);};
-$('hudFleetAdd').onclick=()=>{const type=prompt('Тип самолёта (например B738, A320, C172):');if(!type||!type.trim())return;const registration=prompt('Регистрация / бортовой номер (необязательно):')||'';const callsign=prompt('Позывной (необязательно):')||'';const a={id:'ac_'+Date.now(),type:type.trim().toUpperCase(),registration:registration.trim().toUpperCase(),callsign:callsign.trim().toUpperCase()};localFleet.push(a);selectedFleetId=a.id;persistFleet();refreshFleetSelect();refreshAircraftHud(lastState);if(directFlight)directFlight.aircraft={...a};};
+
 function refreshAircraftHud(s){const a=fleetAircraft();const live=s&&s.connected&&s.aircraft&& (s.aircraft.icao||s.aircraft.tail);$('hudAcftName').textContent=a?fleetLabel(a):(live?acftName(s.aircraft):'Aircraft not detected');$('hudAcftInfo').textContent=a?'Selected for this flight':(s&&s.connected?'Live simulator telemetry':'Waiting for simulator telemetry');$('hudAircraftTag').textContent=a?'FLEET':'XP';}
 refreshFleetSelect();
 
@@ -1699,14 +1715,25 @@ map.createPane('darkTiles');
 map.getPane('darkTiles').style.zIndex = 200;
 map.getPane('darkTiles').style.filter = 'invert(0.88) hue-rotate(180deg) saturate(0.72) brightness(0.78)';
 const darkMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-  attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20,
-  subdomains: 'abcd'
+  attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20, subdomains: 'abcd'
 });
-// Start with the clean dark aviation view; keep detailed OSM available as a layer.
+const voyagerMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20, subdomains: 'abcd'
+});
+const hotMap = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors, HOT', maxZoom: 19
+});
+const esriMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Tiles &copy; Esri', maxZoom: 19
+});
+// Four independent, key-free providers. The dark aviation layer remains the default.
 darkMap.addTo(map);
 let xpftBaseControl = L.control.layers({
-  'Тёмная карта': darkMap,
-  'Детальная карта OSM': airportMap
+  'Тёмная авиационная': darkMap,
+  'Светлая Voyager': voyagerMap,
+  'OpenStreetMap подробная': airportMap,
+  'Humanitarian / HOT': hotMap,
+  'Esri World Street': esriMap
 }, null, { collapsed: true }).addTo(map);
 
 // ------- SimBrief import and route overlay
@@ -3724,6 +3751,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     const pts=(Array.isArray(f.track)?f.track:[]).map(p=>Array.isArray(p)?[Number(p[0]),Number(p[1])]:(p&&typeof p==="object"?[Number(p.lat),Number(p.lon)]:[NaN,NaN])).filter(p=>p.every(Number.isFinite));
     if(pts.length<2){message("xpftFriendsMessage","Для этого рейса нет сохранённого GPS-маршрута.",true);return;}
     if(!window.L||typeof map==="undefined"){message("xpftFriendsMessage","Карта пока недоступна.",true);return;}
+     document.body.classList.add("xpftFriendViewing");
     if(!window.__xpftFriendRouteLayer)window.__xpftFriendRouteLayer=L.layerGroup().addTo(map);
     window.__xpftFriendRouteLayer.clearLayers();
     const line=L.polyline(pts,{color:"#4cc9f0",weight:4,opacity:.95,lineCap:"round"}).addTo(window.__xpftFriendRouteLayer);
@@ -3738,9 +3766,10 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     const rankNext=stats.next?Math.max(0,stats.next[1]-stats.xp):0;
     const flightRows=stats.rows.map(({f,x})=>{
       const l=(f.landings||[]).slice(-1)[0],dep=friendAirport(f.dep),arr=friendAirport(f.arr),stamp=Number(f.start)||0,date=stamp?new Date(stamp*1000).toLocaleString("ru-RU",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Дата не указана";
-      const aircraft=f.aircraft?(typeof f.aircraft==="string"?f.aircraft:(f.aircraft.type||f.aircraft.model||f.aircraft.name||"Самолёт не указан")):"Самолёт не указан";
+      const aircraftData=f.aircraft&&typeof f.aircraft==="object"?f.aircraft:null;
+      const aircraft=typeof f.aircraft==="string"?f.aircraft:(aircraftData?[aircraftData.type||aircraftData.model||aircraftData.name||"Самолёт не указан",aircraftData.registration||aircraftData.tail].filter(Boolean).join(" · "):"Самолёт не указан");
       const landing=l?(l.vs!==null&&l.vs!==undefined&&Number.isFinite(Number(l.vs))?Math.round(Number(l.vs))+" fpm":"Посадка записана"):"Без записи посадки";
-      return '<div class="xpftFriendFlight"><div class="xpftFriendFlightTop"><b>'+safe(dep)+' → '+safe(arr)+'</b><strong>'+(x.total? "+"+x.total+" XP":"0 XP")+'</strong></div><div class="hint">'+safe(date)+' · '+safe(aircraft)+'</div><div class="xpftFriendFlightMeta"><span>'+safe(friendDuration(f.airborne_s))+'</span><span>'+((Number(f.dist_nm)||0).toFixed(1))+' NM</span><span>'+safe(landing)+'</span></div>'+(Array.isArray(f.track)&&f.track.length>1?'<button type="button" class="settingAction xpftFriendShowRoute" data-fid="'+safe(f.id)+'">Показать маршрут на карте ↗</button>':'')+'</div>';
+      return '<article class="xpftFriendFlight"><div class="xpftFriendFlightTop"><b>'+safe(dep)+' → '+safe(arr)+'</b><strong>'+(x.total? "+"+x.total+" XP":"0 XP")+'</strong></div><div class="hint">'+safe(date)+' · '+safe(aircraft)+'</div><div class="xpftFriendFlightMeta"><span>В воздухе · '+safe(friendDuration(f.airborne_s))+'</span><span>'+((Number(f.dist_nm)||0).toFixed(1))+' NM</span><span>'+safe(landing)+'</span></div>'+(Number.isFinite(Number(f.remaining_s))&&Number(f.remaining_s)>0?'<div class="xpftFriendEta"><small>ОЦЕНКА ДО ПОСАДКИ</small><b>'+safe(friendDuration(f.remaining_s))+'</b></div>':'')+(Array.isArray(f.track)&&f.track.length>1?'<button type="button" class="settingAction xpftFriendShowRoute" data-fid="'+safe(f.id)+'">Открыть маршрут и полёт ↗</button>':'<span class="hint">GPS-маршрут не сохранён</span>')+'</article>';
     }).join("");
     root.innerHTML='<div class="xpftFriendProfileHead">'+avatarHtml+'<div><div class="xpftFriendProfileName">'+safe(name)+'</div><div class="hint">'+safe(data.pilotId||"")+(data.callsign?" · "+safe(data.callsign):"")+'</div>'+(data.va?'<div class="hint">Виртуальная авиакомпания: '+safe(data.va)+'</div>':'')+'</div><button type="button" class="settingAction" id="xpftRefreshFriendProfile">Обновить</button><button type="button" class="settingAction" id="xpftCloseFriendProfile">Закрыть</button></div>'+
       '<div class="xpftFriendCareer"><div><small>Звание</small><b>'+safe(stats.rank)+'</b></div><div><small>Опыт</small><b>'+stats.xp.toLocaleString("ru-RU")+' XP</b></div><div><small>До следующего звания</small><b>'+(stats.next?rankNext.toLocaleString("ru-RU")+" XP":"Максимальное звание")+'</b></div></div>'+
@@ -3749,7 +3778,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
       (flightRows||'<div class="xpftEmpty">В облачном архиве пока нет сохранённых рейсов. Пилоту нужно войти в свой аккаунт и включить синхронизацию журнала.</div>');
     root.querySelectorAll(".xpftFriendShowRoute").forEach(btn=>btn.onclick=()=>{const flight=flights.find(f=>String(f.id)===btn.dataset.fid);if(flight)showFriendFlightRoute(flight);});
     el("xpftRefreshFriendProfile").onclick=()=>openFriendProfile(uid,null);
-    el("xpftCloseFriendProfile").onclick=()=>{root.style.display="none";root.innerHTML="";};
+    el("xpftCloseFriendProfile").onclick=()=>{root.style.display="none";root.innerHTML="";document.body.classList.remove("xpftFriendViewing");if(window.__xpftFriendRouteLayer)window.__xpftFriendRouteLayer.clearLayers();};
     root.style.display="block";
   }
   async function openFriendProfile(uid,button){
