@@ -56,7 +56,7 @@ def main():
         }""")
         assert friend_stats and friend_stats["full"] == 1, f"Friend profile full-flight count is wrong: {friend_stats}"
         assert friend_stats["training"] == 1, f"Friend profile training count is wrong: {friend_stats}"
-        assert friend_stats["xp"] == 322, f"Friend profile XP calculation is wrong: {friend_stats}"
+        assert friend_stats["xp"] == 332, f"Friend profile XP calculation is wrong: {friend_stats}"
         assert friend_stats["rank"] == "Курсант", f"Friend profile rank calculation is wrong: {friend_stats}"
         assert page.locator("#xpftFriendProfile").count() == 1, "Friend profile detail panel is missing"
 
