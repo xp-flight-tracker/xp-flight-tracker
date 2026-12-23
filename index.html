@@ -3361,13 +3361,18 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
         merged=mergeFlightArchive(remote,local);
         const compact=merged.slice(0,80).map(compactCloudFlight);
         if(JSON.stringify(remote)!==JSON.stringify(compact)){
-          tx.set(ref,{xpftFlightArchive:compact,xpftFlightArchiveUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+          tx.set(ref,{xpftFlightArchive:compact},{merge:true});
         }
       });
       const combined=mergeFlightArchive(local,merged);
       if(JSON.stringify(combined)!==JSON.stringify(local)){flightCloudApplying=true;try{localStorage.setItem(FLIGHT_KEY,JSON.stringify(combined));}finally{flightCloudApplying=false;}try{if(typeof window.loadFlights==="function")window.loadFlights();if(typeof window.refreshCareer==="function")window.refreshCareer();}catch(e){}}
       flightCloudStatus("☁ История синхронизирована: "+combined.length+" рейсов · этот журнал доступен в Safari и Chrome.");
-    }catch(e){flightCloudStatus("☁ Не удалось синхронизировать историю: "+(e.code||e.message||e),true);console.warn("XPFT cloud flight sync",e);}
+    }catch(e){
+      const detail=(e.code==="permission-denied"||/Missing or insufficient permissions/i.test(String(e.message||e)))?
+        "Правила Firestore блокируют xpftFlightArchive. В allow update для users/{userId} нужно разрешить это поле.":"";
+      flightCloudStatus("☁ Не удалось синхронизировать историю: "+(e.code||e.message||e)+(detail?" · "+detail:""),true);
+      console.warn("XPFT cloud flight sync",e);
+    }
     finally{flightCloudBusy=false;}
   }
   function scheduleFlightCloudSync(){
