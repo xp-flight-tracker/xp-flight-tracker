@@ -1283,11 +1283,7 @@ html,body{background:#101318}
 <section class="tab" id="tab-xp"><div id="careerRoot"><div class="hint">Загружаю карьеру…</div></div></section>
 <section class="tab active" id="tab-dashboard"><div id="xpftDashboard">
 <div class="xd-head"><div><div class="xd-eyebrow">XP FLIGHT TRACKER / FLIGHT DESK</div><div class="xd-title">Полетная панель</div><div class="xd-sub">Твой центр управления виртуальной авиацией</div></div><div class="xd-live"><i></i><span id="xdConnection">ОЖИДАНИЕ X-PLANE</span></div></div>
-<div class="xd-hero"><div><div class="xd-kicker">WELCOME, PILOT</div><h2>Готов к следующему рейсу?</h2><p>Планируй маршрут, следи за параметрами полета и развивай свою карьеру пилота — все инструменты в одном месте.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=map]').click()">Открыть карту ↗</button><button onclick="document.querySelector('nav button[data-tab=simbrief]').click()">Планирование рейса</button></div></div></div>
-
-<div class="xpftDashMetrics" id="xpftDashboardStats" aria-live="polite"></div><div class="xd-lower"><div class="xd-section"><div class="xd-sectionhead"><h3>Полетные инструменты</h3><span>QUICK ACCESS</span></div><div class="xd-row"><b>✈ Карта полета</b><span>Маршруты и позиция →</span></div><div class="xd-row"><b>▤ Журнал рейсов</b><span>История полетов →</span></div><div class="xd-row"><b>⌖ Табло рейсов</b><span>Выбор рейса →</span></div><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=live]').click()">Live Flight</button><button onclick="document.querySelector('nav button[data-tab=log]').click()">Мои рейсы</button><button onclick="document.querySelector('nav button[data-tab=flightboard]').click()">Табло</button></div></div>
-<div class="xd-section"><div class="xd-sectionhead"><h3>Карьерный прогресс</h3><span>PILOT STATUS</span></div><div class="xd-kicker">ТВОЯ КАРЬЕРА</div><h2 style="margin:10px 0;font-size:24px">Пилот XP</h2><div class="xd-progress"><span></span></div><p class="xd-note">Открывай раздел «XP · Карьера», чтобы посмотреть свой уровень, достижения и прогресс.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=xp]').click()">Моя карьера ↗</button><button onclick="document.querySelector('nav button[data-tab=profile]').click()">Pilot Center</button></div></div></div>
-</section>
+<div class="xd-hero"><div><div class="xd-kicker">FLIGHT DESK · XP12</div><h2>Твой следующий рейс начинается здесь</h2><p>Быстрый доступ к карте, подготовке полёта и журналу. Статистика ниже обновляется по сохранённым рейсам.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=map]').click()">Открыть карту ↗</button><button onclick="document.querySelector('nav button[data-tab=simbrief]').click()">Подготовить рейс</button></div></div></div> <div class="xpftDashMetrics" id="xpftDashboardStats" aria-live="polite"></div><div class="xd-lower"><div class="xd-section"><div class="xd-sectionhead"><h3>Быстрый доступ</h3><span>FLIGHT TOOLS</span></div><button type="button" class="xd-row xd-rowAction" onclick="document.querySelector('nav button[data-tab=map]').click()"><b>✈ Карта полёта</b><span>Маршрут и положение самолёта <i>↗</i></span></button><button type="button" class="xd-row xd-rowAction" onclick="document.querySelector('nav button[data-tab=log]').click()"><b>▤ Журнал рейсов</b><span>Сохранённые полёты <i>↗</i></span></button><button type="button" class="xd-row xd-rowAction" onclick="document.querySelector('nav button[data-tab=flightboard]').click()"><b>⌖ Табло рейсов</b><span>Выбрать следующий рейс <i>↗</i></span></button></div><div class="xd-section"><div class="xd-sectionhead"><h3>Карьера пилота</h3><span>YOUR PROGRESS</span></div><div class="xd-kicker">ОТ КУРСАНТА ДО МАСТЕРА ПИЛОТА</div><h2 style="margin:10px 0;font-size:24px">Твой путь в авиации</h2><p class="xd-note">Звание, налёт, задания и достижения отображаются в карьерном центре. Открой его, чтобы продолжить свой путь.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=xp]').click()">Открыть карьеру ↗</button></div></div></div></section>
     <section class="tab" id="tab-settings">
       <div class="pageTop"><div><h2>Settings</h2><p>Customize your personal flight tracker</p></div><span class="pill air">LOCAL PREFERENCES</span></div>
       <div class="settingsGrid">
@@ -4538,6 +4534,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .tile{border:1px solid rgba(120,151,190,.16);border-radius:12px;background:linear-gradient(145deg,rgba(25,42,66,.96),rgba(17,29,47,.98));box-shadow:0 5px 16px rgba(0,0,0,.12)}
 button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 @media(max-width:700px){#contentArea>.tab{padding:16px 12px 24px}.pageTop{align-items:flex-start;flex-direction:column;gap:8px}}
+</style>
+<style id="xpft-dashboard-polish">
+#xpftDashboard .xd-rowAction{width:100%;font:inherit;text-align:left;background:transparent;border:0;border-top:1px solid #20334b;border-radius:0;cursor:pointer;transition:background .16s,padding .16s,border-color .16s}
+#xpftDashboard .xd-rowAction:hover,#xpftDashboard .xd-rowAction:focus-visible{background:rgba(88,215,255,.055);padding-left:12px;border-color:#31536d;outline:none}
+#xpftDashboard .xd-rowAction span{display:flex;align-items:center;gap:8px;color:#91a9c4}
+#xpftDashboard .xd-rowAction span i{font-style:normal;color:#58d7ff}
+#xpftDashboard .xd-section{min-width:0}
+#xpftDashboard .xd-note{margin:12px 0 0}
+@media(max-width:600px){#xpftDashboard .xd-rowAction{align-items:flex-start;flex-direction:column;gap:5px}}
 </style>
 <script id="xpft-icon-rail-controller">
 (function(){
