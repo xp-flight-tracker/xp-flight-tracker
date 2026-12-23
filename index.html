@@ -2901,13 +2901,13 @@ function xpftApplyMapLabels(){
     map.on('zoomend',()=>{if(!detailActive)return;
       if(map.getZoom()>=12){if(!map.hasLayer(detailActive))detailActive.addTo(map);}
       else if(map.hasLayer(detailActive))map.removeLayer(detailActive);});
-    const NM={vec:'Язык интерфейса + детали аэропортов',vecdark:'Тёмная, язык интерфейса + детали',osm:'Только OSM (как раньше)'};
-    const bases={};bases[NM.osm]=airportMap;bases[NM.vec]=xpftVec.light;bases[NM.vecdark]=xpftVec.dark;
+    const NM={vecdark:'Тёмная, язык интерфейса + детали',osm:'Только OSM (как раньше)'};
+    const bases={};bases[NM.osm]=airportMap;bases[NM.vecdark]=xpftVec.dark;
     map.removeControl(xpftBaseControl);
     xpftBaseControl=L.control.layers(bases,null,{collapsed:true}).addTo(map);
-    // Keep only supported layers; migrate the removed OSM-dark preference to the standard OSM layer.
+    // Keep only supported layers; migrate removed layer preferences to standard OSM.
     let saved='';try{saved=localStorage.getItem('xpft_base_layer')||'';}catch(e){}
-    const pick=saved==='vec'?xpftVec.light:saved==='vecdark'?xpftVec.dark:airportMap;
+    const pick=saved==='vecdark'?xpftVec.dark:airportMap;
     if(pick!==airportMap){map.removeLayer(airportMap);pick.addTo(map);}
     syncDetail(pick);
     map.on('baselayerchange',e=>{syncDetail(e.layer);
