@@ -2918,7 +2918,12 @@ function xpftApplyMapLabels(){
       }
     }catch(e){}
     const pick=saved==='vecdark'?xpftVec.dark:airportMap;
-    if(pick!==airportMap){map.removeLayer(airportMap);pick.addTo(map);}
+    // Remove every previously initialized base layer before activating the saved/default one.
+    // Otherwise the initial darkMap can remain underneath and make the map appear black.
+    [airportMap,darkMap,voyagerMap,hotMap,esriMap,xpftVec.light,xpftVec.dark].forEach(layer=>{
+      if(layer&&map.hasLayer(layer))map.removeLayer(layer);
+    });
+    pick.addTo(map);
     syncDetail(pick);
     map.on('baselayerchange',e=>{syncDetail(e.layer);
       try{localStorage.setItem('xpft_base_layer',e.layer===xpftVec.light?'vec':e.layer===xpftVec.dark?'vecdark':'osm');}catch(_){}});
@@ -4704,8 +4709,11 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
     color:transparent!important;font-size:0!important;white-space:nowrap!important;
   }
   #app > #side:not(.xpft-nav-expanded) nav button::before{
-    display:inline-grid!important;width:24px!important;min-width:24px!important;height:24px!important;
-    margin:0!important;color:#91a8c3!important;font-size:18px!important;
+    display:inline-grid!important;place-items:center!important;
+    box-sizing:border-box!important;width:22px!important;min-width:22px!important;height:22px!important;
+    margin:0!important;padding:0!important;color:#91a8c3!important;
+    font-family:Arial,sans-serif!important;font-size:16px!important;font-weight:500!important;
+    line-height:22px!important;text-align:center!important;vertical-align:middle!important;
   }
   #app > #side.xpft-nav-expanded > header{
     display:flex!important;flex:0 0 76px!important;width:252px!important;height:76px!important;
@@ -4746,8 +4754,11 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
     text-align:left!important;white-space:nowrap!important;
   }
   #app > #side.xpft-nav-expanded nav button::before{
-    display:inline-grid!important;flex:0 0 22px!important;width:22px!important;min-width:22px!important;
-    height:22px!important;margin:0!important;color:#91a8c3!important;font-size:16px!important;
+    display:inline-grid!important;place-items:center!important;flex:0 0 22px!important;
+    box-sizing:border-box!important;width:22px!important;min-width:22px!important;height:22px!important;
+    margin:0!important;padding:0!important;color:#91a8c3!important;
+    font-family:Arial,sans-serif!important;font-size:16px!important;font-weight:500!important;
+    line-height:22px!important;text-align:center!important;vertical-align:middle!important;
   }
   #app > #side.xpft-nav-expanded nav button.active{
     color:#e8f8ff!important;
