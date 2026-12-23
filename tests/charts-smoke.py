@@ -45,6 +45,21 @@ def main():
         assert repaired.get("arr") == "UUEE", f"Landing at Sheremetyevo was not recovered: {repaired}"
         assert repaired.get("kind") == "flight" and repaired.get("xp", 0) >= 300, f"ULLI-UUEE was incorrectly scored as training: {repaired}"
 
+        friend_stats = page.evaluate("""() => {
+            if (typeof window.xpftFriendCareerStats !== "function") return null;
+            return window.xpftFriendCareerStats([
+                {id:"friend-full",start:1798000000,dep:{icao:"ULLI"},arr:{icao:"UUEE"},dist_nm:324,airborne_s:7200,
+                 landings:[{vs:150,g:1.1,score:88}]},
+                {id:"friend-training",start:1798007200,dep:{icao:"ULLI"},arr:{icao:"ULLI"},dist_nm:2,airborne_s:600,landings:[]},
+                {id:"friend-incomplete",start:1798010000,dep:null,arr:{icao:"UUEE"},dist_nm:324,airborne_s:3600,landings:[]}
+            ]);
+        }""")
+        assert friend_stats and friend_stats["full"] == 1, f"Friend profile full-flight count is wrong: {friend_stats}"
+        assert friend_stats["training"] == 1, f"Friend profile training count is wrong: {friend_stats}"
+        assert friend_stats["xp"] == 332, f"Friend profile XP calculation is wrong: {friend_stats}"
+        assert friend_stats["rank"] == "Курсант", f"Friend profile rank calculation is wrong: {friend_stats}"
+        assert page.locator("#xpftFriendProfile").count() == 1, "Friend profile detail panel is missing"
+
         page.locator('nav button[data-tab="charts"]').click()
         page.wait_for_selector("#tab-charts .xpftChartsWorkspace", timeout=15000)
         page.wait_for_selector("#xpftRfdFrame", timeout=15000)
