@@ -23,8 +23,28 @@ def main():
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         page.on("pageerror", lambda error: page_errors.append(str(error)))
+        page.add_init_script("""
+            localStorage.setItem("xpft_local_flights_v1", JSON.stringify([{
+                id: "route-repair-smoke", start: 1798000000, midair_start: true,
+                dep: null, arr: null, dist_nm: 324,
+                track: [[59.8, 30.26, 1200, 180], [55.97, 37.41, 900, 140]],
+                landings: [{t: 1798003600, lat: 55.97, lon: 37.41, vs: 150, g: 1.1}]
+            }]));
+        """)
         response = page.goto(BASE, wait_until="domcontentloaded", timeout=30000)
         assert response and response.status == 200, "XP Flight Tracker did not load"
+
+        repaired = page.evaluate("""() => {
+            const flights = JSON.parse(localStorage.getItem("xpft_local_flights_v1") || "[]");
+            const flight = flights.find(item => item.id === "route-repair-smoke");
+            if (!flight) return {error: "test flight disappeared"};
+            const code = value => typeof value === "string" ? value : (value?.icao || value?.code || "");
+            const xp = typeof xpftFlightXp === "function" ? xpftFlightXp(flight) : null;
+            return {dep: code(flight.dep), arr: code(flight.arr), xp: xp?.total, kind: xp?.kind};
+        }""")
+        assert repaired.get("dep") == "ULLI", f"Mid-air start near Pulkovo was not recovered: {repaired}"
+        assert repaired.get("arr") == "UUEE", f"Landing at Sheremetyevo was not recovered: {repaired}"
+        assert repaired.get("kind") == "flight" and repaired.get("xp", 0) >= 300, f"ULLI-UUEE was incorrectly scored as training: {repaired}"
 
         page.locator('nav button[data-tab="charts"]').click()
         page.wait_for_selector("#tab-charts .xpftChartsWorkspace", timeout=15000)
@@ -52,7 +72,7 @@ def main():
         assert page.locator("#xpftAirportChartList").count() == 1, "Native chart library is missing"
         assert not page_errors, "Uncaught browser errors: " + " | ".join(page_errors)
 
-        print("PASS: RFD LIDO viewer, manual ICAO loading, worldwide airport search, selected-airport chart sync and collapsible briefing.")
+        print("PASS: ULLI-UUEE route repair and full-flight XP scoring; RFD LIDO viewer, manual ICAO loading, worldwide airport search, selected-airport chart sync and collapsible briefing.")
         browser.close()
 
 
