@@ -697,7 +697,7 @@ body.xpftFriendViewing #hudFleetControls{display:none!important}
 .xpftFriendsList{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .xpftFriendCard{display:flex;align-items:center;gap:10px;min-width:0}
 .xpftFriendCard .xpftAvatar{width:42px;height:42px;flex:none}
-.xpftFriendCard .xpftFriendInfo{min-width:0;flex:1}
+.xpftFriendCard .xpftFriendInfo{min-width:0;flex:1}.xpftFriendTags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px}.xpftRankTag,.xpftCreatorTag{display:inline-flex;align-items:center;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:800;line-height:1.2}.xpftRankTag{color:#b9d9ef;background:rgba(72,155,205,.13);border:1px solid rgba(104,177,219,.22)}.xpftCreatorTag{color:#f5d879;background:rgba(197,138,37,.13);border:1px solid rgba(197,138,37,.3)}
 .xpftFriendCard .xpftFriendInfo b{display:block;overflow-wrap:anywhere}
 .xpftFriendCard .xpftFriendInfo small{display:block;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
 .xpftEmpty{color:var(--muted);font-size:12px;padding:8px 0}
@@ -3812,11 +3812,17 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     const root=el("xpftFriendsList"),profile=el("xpftFriendProfile");
     if(profile){profile.style.display="none";profile.innerHTML="";}
     if(!snap.size){root.innerHTML='<div class="xpftEmpty">Пока друзей нет. Добавь пилота по Pilot ID выше.</div>';return;}
-    root.innerHTML=snap.docs.map(doc=>{
+    const friendCards=await Promise.all(snap.docs.map(async doc=>{
       const f=doc.data(),avatarUrl=f.avatarUrl||"";
+      let publicData={};
+      try{const ps=await db.collection("friendProfiles").doc(doc.id).get();if(ps.exists)publicData=ps.data()||{};}catch(e){console.warn("XPFT friend rank lookup",doc.id,e);}
+      const archive=Array.isArray(publicData.xpftFlightArchive)?publicData.xpftFlightArchive:[];
+      const rank=friendCareerStats(archive).rank;
+      const isCreator=!!(publicData.isCreator||f.isCreator||publicData.pilotId==="XP-7777777"||f.pilotId==="XP-7777777"||String(doc.id).replace(/[^a-z0-9]/gi,"").slice(-8).toUpperCase()==="7JOQHGC3");
       const img=/^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(avatarUrl)?'<img class="xpftAvatar" alt="" src="'+safe(avatarUrl)+'">':'<div class="xpftAvatar">✈</div>';
-      return '<div class="xpftFriendCard">'+img+'<div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.pilotId||"")+'</small></div><button type="button" class="settingAction xpftOpenFriend" data-uid="'+safe(doc.id)+'">Профиль ↗</button></div>';
-    }).join("");
+      return '<div class="xpftFriendCard">'+img+'<div class="xpftFriendInfo"><b>'+safe(f.displayName||publicData.displayName||"Pilot")+'</b><div class="xpftFriendTags"><span class="xpftRankTag">'+safe(rank)+'</span>'+(isCreator?'<span class="xpftCreatorTag">👑 Создатель</span>':'')+'</div><small>'+safe(f.pilotId||publicData.pilotId||"")+'</small></div><button type="button" class="settingAction xpftOpenFriend" data-uid="'+safe(doc.id)+'">Профиль ↗</button></div>';
+    }));
+    root.innerHTML=friendCards.join("");
     root.querySelectorAll(".xpftOpenFriend").forEach(btn=>btn.onclick=()=>openFriendProfile(btn.dataset.uid,btn));
   }
   function setSignedIn(user){
