@@ -1053,6 +1053,66 @@ html,body{background:#101318}
  #hudRight{width:min(270px,100%)}
 }
 </style>
+
+<style id="xpft-volanta-finish-pass">
+/* Final refinement pass: consistent spacing, responsive rail and map overlays. */
+@media(min-width:801px) and (max-width:1050px){
+  #app{grid-template-columns:76px minmax(0,1fr)}
+  #side{width:76px}
+  #app:has(#side:hover){grid-template-columns:226px minmax(0,1fr)}
+}
+#hudRight{width:370px!important;max-width:min(370px,calc(100vw - 110px))!important}
+#activeFlightHud{padding:0!important;overflow:hidden}
+#activeFlightHud .hudHead{padding:13px 15px 10px;margin:0!important}
+#hudTabBar{margin:0!important;background:rgba(25,31,39,.96)!important;border-top:1px solid rgba(255,255,255,.045);border-bottom:1px solid rgba(255,255,255,.07)}
+#hudTabBar button{font-weight:650;letter-spacing:.25px}
+#hudOverviewPanel{padding-bottom:13px}
+#hudAircraftPhoto{height:164px;object-fit:cover}
+#hudAircraftPhotoCaption{padding:7px 14px 5px!important;font-size:10px!important;color:#8d9aa8!important}
+#hudRoute{padding:0 15px;margin:10px 0 11px!important;font-size:18px!important;letter-spacing:.3px}
+#hudProgress{margin:0 16px 8px!important;border-radius:99px;overflow:hidden}
+#hudProgressFill{border-radius:99px;background:linear-gradient(90deg,#4c9dc9,#83d7ff)}
+#hudMetrics{padding:0 14px}
+.hudMetric{padding:10px 4px!important}
+.hudMetric label{font-size:9px;letter-spacing:.75px}
+.hudMetric b{font-size:15px;font-variant-numeric:tabular-nums}
+#hudAircraft{margin:0 14px;padding:11px 0 0}
+#hudFleetControls{margin:10px 14px 0;padding-top:10px}
+#hudStatisticsPanel,#hudNowPanel{padding-bottom:12px}
+#hudStatsGrid{padding:13px 14px}
+.hudStatCard{background:#202832;border-color:#343f4b}
+#hudNowPanel{padding-left:15px;padding-right:15px}
+#map .leaflet-control-layers,
+#map .leaflet-bar{border:1px solid rgba(180,195,210,.2)!important;border-radius:9px!important;overflow:hidden;box-shadow:0 5px 18px rgba(0,0,0,.28)!important}
+#map .leaflet-control-layers-toggle,
+#map .leaflet-bar a{background-color:#1b222b!important;color:#dce6ef!important;border-bottom-color:#343e49!important}
+#map .leaflet-control-attribution{background:rgba(16,20,25,.75)!important;color:#9aa6b3!important}
+#map .leaflet-control-attribution a{color:#a9d8ef!important}
+#tab-fleet .fleetOverviewItem{display:flex;flex-direction:column;gap:5px;min-width:175px}
+#tab-fleet .fleetOverviewItem span{font-size:9px;letter-spacing:.9px;color:#8995a2}
+#tab-fleet .fleetOverviewItem b{font-size:13px;color:#e7edf4;font-weight:700}
+#tab-fleet .fleetCard .fleetInfo h3{overflow-wrap:anywhere}
+#tab-fleet .fleetPhotoWrap img{object-position:center 45%}
+#tab-fleet .fleetEmpty{max-width:650px;margin:24px auto;padding:34px 24px;text-align:center;background:#191f27;border:1px dashed #3b4652;border-radius:13px}
+#tab-fleet .fleetEmpty b{font-size:17px;color:#e7edf4}
+#tab-fleet .fleetEmpty p{color:#929eab;line-height:1.6}
+#tab-log #flightOverviewCard{background:#191f27;border-color:#303945;border-radius:12px}
+#tab-log .historyMapHeader h3{color:#e8eef5!important;font-size:14px!important;letter-spacing:.2px!important}
+#tab-log .routeSummary .tile{background:#202832;border-color:#343f4b;border-radius:9px}
+#tab-log .actions{gap:8px!important;flex-wrap:wrap}
+#tab-log .actions button,#tab-log .actions a{font-size:11px}
+@media(max-width:800px){
+ #hudRight{top:126px!important;right:8px!important;left:auto!important;width:min(310px,calc(100vw - 92px))!important;max-width:none!important}
+ #hudAircraftPhoto{height:118px}
+ #map .leaflet-top.leaflet-left{top:44px}
+}
+@media(max-width:520px){
+ #hudRight{width:calc(100vw - 92px)!important}
+ #brandHud{padding:8px 10px}
+ #brandHud .hudTitle{font-size:10px}
+ #hudRoute{font-size:15px!important}
+}
+</style>
 </head>
 <body>
 <div id="xpftNetworkNotice" role="status" aria-live="polite" hidden>Нет подключения к интернету. Локальные данные остаются доступны, но вход, синхронизация и внешние источники могут временно не работать.</div>
@@ -1590,11 +1650,16 @@ const airportMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.p
 map.createPane('darkTiles');
 map.getPane('darkTiles').style.zIndex = 200;
 map.getPane('darkTiles').style.filter = 'invert(0.88) hue-rotate(180deg) saturate(0.72) brightness(0.78)';
-const darkMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, pane: 'darkTiles'
+const darkMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20,
+  subdomains: 'abcd'
 });
-airportMap.addTo(map);
-let xpftBaseControl = L.control.layers({ 'Airport detail (OSM)': airportMap, 'Dark map (no API key)': darkMap }, null, { collapsed: true }).addTo(map);
+// Start with the clean dark aviation view; keep detailed OSM available as a layer.
+darkMap.addTo(map);
+let xpftBaseControl = L.control.layers({
+  'Тёмная карта': darkMap,
+  'Детальная карта OSM': airportMap
+}, null, { collapsed: true }).addTo(map);
 
 // ------- SimBrief import and route overlay
 const sbRouteLayer = L.layerGroup().addTo(map);
