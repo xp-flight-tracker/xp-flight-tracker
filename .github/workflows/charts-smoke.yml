@@ -39,8 +39,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           for i in $(seq 1 36); do
-            if curl -fsSL https://xp-flight-tracker.github.io/xp-flight-tracker/ -o /tmp/xpft-live.html && grep -q 'charts-briefing.js?v=13' /tmp/xpft-live.html; then
-              echo "Published charts bundle detected"
+            if curl -fsSL https://xp-flight-tracker.github.io/xp-flight-tracker/ -o /tmp/xpft-live.html && grep -q 'xpftFlightArchive' /tmp/xpft-live.html && grep -q 'xpftRepairSavedFlightRoutes' /tmp/xpft-live.html; then
+              echo "Published cloud-flight-sync and route-repair build detected"
               exit 0
             fi
             sleep 10
