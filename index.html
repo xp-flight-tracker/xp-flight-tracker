@@ -3578,49 +3578,47 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     sentRoot.innerHTML=sent.empty?'<div class="xpftEmpty">Отправленных запросов нет.</div>':sent.docs.map(d=>{const f=d.data();return '<div class="xpftFriendCard"><div class="xpftAvatar">✈</div><div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.pilotId||"")+' · ожидает ответа</small></div></div>';}).join("");
     inRoot.querySelectorAll(".xpftAccept").forEach(btn=>btn.onclick=async()=>{
       const friendUid=btn.dataset.uid;
+      if(btn.disabled)return;
+      btn.disabled=true;btn.textContent="Принимаю…";
       const reqRef=base.collection("friendRequestsIncoming").doc(friendUid);
       const friendRef=db.collection("users").doc(friendUid);
       const mineFriendRef=base.collection("friends").doc(friendUid);
       const theirFriendRef=friendRef.collection("friends").doc(uid);
       try{
         const snap=await reqRef.get();
-        if(!snap.exists){message("xpftFriendsMessage","Заявка уже недоступна. Обнови список.",true);return;}
+        if(!snap.exists){message("xpftFriendsMessage","Заявка уже обработана или отозвана. Обновляю список.");await loadFriendRequests();return;}
         const f=snap.data(),mineSnap=await base.get(),mine=mineSnap.data()||{};
         const mineFriend={uid:friendUid,displayName:f.displayName||"Pilot",avatarUrl:f.avatarUrl||"",pilotId:f.pilotId||""};
         const theirFriend={uid:uid,displayName:mine.displayName||currentUser.displayName||"Pilot",avatarUrl:mine.avatarUrl||currentUser.photoURL||"",pilotId:mine.pilotId||el("xpftPilotId").value};
-        await mineFriendRef.set(mineFriend);
-        try{
-          await theirFriendRef.set(theirFriend);
-        }catch(secondWriteError){
-          try{await mineFriendRef.delete();}catch(rollbackError){}
-          throw new Error("Firebase запретил создать запись дружбы у второго пилота: "+secondWriteError.message);
-        }
-        // Удаляем входящую заявку отдельно: её удаление не должно зависеть
-        // от прав на очистку копии в списке отправителя.
-        let incomingCleanupError=null, sentCleanupError=null;
-        try{
-          await reqRef.delete();
-        }catch(cleanupError){
-          incomingCleanupError=cleanupError;
-        }
-        try{
-          await friendRef.collection("friendRequestsSent").doc(uid).delete();
-        }catch(cleanupError){
-          sentCleanupError=cleanupError;
-        }
-        // Всегда обновляем интерфейс, даже если очистка второй копии запрещена.
+        const batch=db.batch();
+        batch.set(mineFriendRef,mineFriend);
+        batch.set(theirFriendRef,theirFriend);
+        batch.delete(reqRef);
+        batch.delete(friendRef.collection("friendRequestsSent").doc(uid));
+        await batch.commit();
         await Promise.all([loadFriends(),loadFriendRequests()]);
-        if(incomingCleanupError){
-          throw new Error("Друг добавлен, но входящую заявку Firebase не разрешил удалить: "+(incomingCleanupError.code||incomingCleanupError.message));
-        }
-        if(sentCleanupError){
-          message("xpftFriendsMessage","Запрос принят, заявка убрана из входящих. Копия в отправленных у второго пилота пока не удалена: "+(sentCleanupError.code||sentCleanupError.message),true);
-        }else{
-          message("xpftFriendsMessage","Запрос принят — вы теперь друзья!");
-        }
-      }catch(e){message("xpftFriendsMessage",e.message,true);}
+        message("xpftFriendsMessage","Запрос принят — вы теперь друзья!");
+      }catch(e){
+        message("xpftFriendsMessage","Не удалось принять запрос: "+(e.message||e),true);
+        btn.disabled=false;btn.textContent="Принять";
+      }
     });
-    inRoot.querySelectorAll(".xpftDecline").forEach(btn=>btn.onclick=async()=>{try{const friendUid=btn.dataset.uid,batch=db.batch();batch.delete(base.collection("friendRequestsIncoming").doc(friendUid));batch.delete(db.collection("users").doc(friendUid).collection("friendRequestsSent").doc(uid));await batch.commit();await loadFriendRequests();}catch(e){message("xpftFriendsMessage",e.message,true);}});
+    inRoot.querySelectorAll(".xpftDecline").forEach(btn=>btn.onclick=async()=>{
+      const friendUid=btn.dataset.uid;
+      if(btn.disabled)return;
+      btn.disabled=true;btn.textContent="Отклоняю…";
+      try{
+        const batch=db.batch();
+        batch.delete(base.collection("friendRequestsIncoming").doc(friendUid));
+        batch.delete(db.collection("users").doc(friendUid).collection("friendRequestsSent").doc(uid));
+        await batch.commit();
+        await loadFriendRequests();
+        message("xpftFriendsMessage","Запрос отклонён.");
+      }catch(e){
+        message("xpftFriendsMessage","Не удалось отклонить запрос: "+(e.message||e),true);
+        btn.disabled=false;btn.textContent="Отклонить";
+      }
+    });
   }
   el("xpftAddFriendBtn").addEventListener("click",async()=>{
     if(!currentUser)return;
