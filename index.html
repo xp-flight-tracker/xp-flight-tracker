@@ -4535,6 +4535,45 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 @media(max-width:700px){#contentArea>.tab{padding:16px 12px 24px}.pageTop{align-items:flex-start;flex-direction:column;gap:8px}}
 </style>
+<style id="xpft-nav-positioning-hard-fix">
+/* Anchor the rail to the app shell, not the viewport/grid track.
+   The main workspace owns a permanent 76px gutter; the rail overlays it when expanded. */
+@media(min-width:801px){
+  #app{
+    position:relative!important;
+    isolation:isolate!important;
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    overflow:hidden!important;
+  }
+  #side{
+    position:absolute!important;
+    left:0!important;right:auto!important;top:0!important;bottom:0!important;
+    width:76px!important;min-width:76px!important;max-width:76px!important;
+    margin:0!important;transform:none!important;
+    z-index:100!important;
+  }
+  #side.xpft-nav-expanded{
+    position:absolute!important;
+    left:0!important;right:auto!important;top:0!important;bottom:0!important;
+    width:252px!important;min-width:252px!important;max-width:252px!important;
+    transform:none!important;
+  }
+  #contentArea{
+    display:block!important;
+    position:relative!important;
+    width:calc(100% - 76px)!important;
+    max-width:calc(100% - 76px)!important;
+    min-width:0!important;
+    height:100%!important;
+    margin:0 0 0 76px!important;
+    padding:0!important;
+    transform:none!important;
+    z-index:1!important;
+  }
+}
+</style>
 <style id="xpft-nav-hover-conflict-fix">
 /* The legacy :has(:hover) expansion was shifting the content while the new rail overlays it.
    Expansion is now controlled only by .xpft-nav-expanded. */
