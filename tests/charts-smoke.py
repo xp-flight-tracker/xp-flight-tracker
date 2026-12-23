@@ -23,29 +23,23 @@ def main():
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         page.on("pageerror", lambda error: page_errors.append(str(error)))
-        page.add_init_script("""
+        response = page.goto(BASE, wait_until="domcontentloaded", timeout=30000)
+        assert response and response.status == 200, "XP Flight Tracker did not load"
+
+        repaired = page.evaluate("""() => {
             localStorage.setItem("xpft_local_flights_v1", JSON.stringify([{
                 id: "route-repair-smoke", start: 1798000000, midair_start: true,
                 dep: null, arr: null, dist_nm: 324,
                 track: [[59.8, 30.26, 1200, 180], [55.97, 37.41, 900, 140]],
                 landings: [{t: 1798003600, lat: 55.97, lon: 37.41, vs: 150, g: 1.1}]
             }]));
-        """)
-        response = page.goto(BASE, wait_until="domcontentloaded", timeout=30000)
-        assert response and response.status == 200, "XP Flight Tracker did not load"
-
-        repaired = page.evaluate("""() => {
-            const raw = localStorage.getItem("xpft_local_flights_v1");
-            const flights = JSON.parse(raw || "[]");
-            const flight = flights.find(item => item.id === "route-repair-smoke");
             const code = value => typeof value === "string" ? value : (value?.icao || value?.code || "");
             const nearest = typeof xpftNearestApt === "function" ? xpftNearestApt(59.8, 30.26, 35) : null;
             const repair = typeof xpftRepairSavedFlightRoutes === "function" ? xpftRepairSavedFlightRoutes() : "missing";
             const updated = JSON.parse(localStorage.getItem("xpft_local_flights_v1") || "[]").find(item => item.id === "route-repair-smoke");
             const xp = updated && typeof xpftFlightXp === "function" ? xpftFlightXp(updated) : null;
             return {dep: code(updated?.dep), arr: code(updated?.arr), xp: xp?.total, kind: xp?.kind,
-                nearest: code(nearest), repair, found: !!flight, rawLength: raw?.length,
-                helpers: [typeof xpftNearestApt, typeof xpftRepairSavedFlightRoutes, typeof xpftFlightXp]};
+                nearest: code(nearest), repair, helpers: [typeof xpftNearestApt, typeof xpftRepairSavedFlightRoutes, typeof xpftFlightXp]};
         }""")
         assert repaired.get("dep") == "ULLI", f"Mid-air start near Pulkovo was not recovered: {repaired}"
         assert repaired.get("arr") == "UUEE", f"Landing at Sheremetyevo was not recovered: {repaired}"
