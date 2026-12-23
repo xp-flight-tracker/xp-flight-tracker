@@ -235,9 +235,20 @@
     renderBriefing(a,runways,wx);
     if(weatherResult.status==='rejected'&&host)host.insertAdjacentHTML('beforeend','<div class="hint">Погодный feed недоступен: '+esc(weatherResult.reason&&weatherResult.reason.message||'ошибка сети')+'</div>');
   }
+  function loadRfdCharts(code) {
+    const icao=String(code||'').trim().toUpperCase();
+    if(!/^[A-Z0-9]{4}$/.test(icao))return;
+    const url='https://randomflightdatabase.fr/chartoaci.html?icao='+encodeURIComponent(icao)+'&lang=ru';
+    const frame=$('xpftRfdFrame'),link=$('xpftRfdOpen');
+    const input=$('xpftRfdIcao');
+    if(input)input.value=icao;
+    if(frame)frame.src=url;
+    if(link){link.href=url;link.hidden=false;}
+  }
   function selectAirport(a) {
     if(!a)return;
     selectedAirport=a;
+    loadRfdCharts(airportCode(a));
     if(typeof window.xpftSelectAirport==='function')window.xpftSelectAirport(a);
     else {const area=$('xpftAirportChartArea');if(area)area.hidden=false;}
     rememberAirport(a);updateFavouriteButton();
@@ -275,7 +286,14 @@
     const briefing=document.createElement('div');briefing.id='xpftApproachBrief';briefing.className='xpftApproachBrief';briefing.innerHTML='<div class="chartsEmpty">Выбери аэропорт, чтобы открыть схемы и подготовить брифинг.</div>';
     preview.append(viewerFrame,briefing);
     workspace.append(library,preview);
+    const rfdPanel=document.createElement('section');rfdPanel.className='xpftRfdPanel';
+    rfdPanel.innerHTML='<div class="xpftRfdHead"><div><b>LIDO · Карты аэропортов</b><span>Быстрый просмотр SID, STAR, заходов, RNAV и других схем из Random Flight Database.</span></div><a id="xpftRfdOpen" class="settingAction" href="https://randomflightdatabase.fr/chartoaci.html?icao=USSS&lang=ru" target="_blank" rel="noopener noreferrer">Открыть отдельно ↗</a></div><div class="xpftRfdControls"><label for="xpftRfdIcao">ICAO</label><input id="xpftRfdIcao" maxlength="4" value="USSS" autocomplete="off" spellcheck="false"><button id="xpftRfdLoad" class="settingAction" type="button">Загрузить карты</button><span>Выбор аэропорта в библиотеке ниже также обновляет эту панель.</span></div><iframe id="xpftRfdFrame" class="xpftRfdFrame" title="LIDO aviation charts from Random Flight Database" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="xpftRfdFoot">Источник: Random Flight Database. Материалы предназначены для авиасимуляторов; для реальной навигации используй действующие официальные AIP и NOTAM.</div>';
     card.prepend(workspace);
+    card.insertBefore(rfdPanel,workspace);
+    const rfdInput=$('xpftRfdIcao'),rfdButton=$('xpftRfdLoad');
+    if(rfdButton)rfdButton.addEventListener('click',()=>loadRfdCharts(rfdInput&&rfdInput.value));
+    if(rfdInput)rfdInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();loadRfdCharts(rfdInput.value);}});
+    loadRfdCharts('USSS');
     const coverage=Array.from(card.querySelectorAll('.chartsCoverageNote')).find(el=>el.id!=='xpftChartSourceNote');if(coverage){coverage.classList.add('xpftGlobalCoverage');coverage.innerHTML='<b>Библиотека авиационных схем</b> Ищи аэропорты по всему миру. Подключённые PDF открываются прямо в XP Flight Tracker.';}
     fav.disabled=false;fav.addEventListener('click',()=>selectedAirport&&toggleFavourite(selectedAirport));
     renderQuickAirports();
@@ -350,6 +368,16 @@
       #tab-charts .xpftBriefMore{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
       #tab-charts .xpftBriefMore>summary{cursor:pointer;color:var(--muted);font-size:11px}
       #tab-charts .xpftBriefDisclaimer{font-size:10px;margin-top:8px;color:var(--muted)}
+      #tab-charts .xpftRfdPanel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px;margin:0 0 14px;overflow:hidden}
+      #tab-charts .xpftRfdHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      #tab-charts .xpftRfdHead b{display:block;font-size:14px}
+      #tab-charts .xpftRfdHead span{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin-top:4px}
+      #tab-charts .xpftRfdControls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+      #tab-charts .xpftRfdControls label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.08em}
+      #tab-charts .xpftRfdControls input{width:88px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:0 10px;text-transform:uppercase;font-weight:800;letter-spacing:.12em}
+      #tab-charts .xpftRfdControls span{font-size:10px;color:var(--muted)}
+      #tab-charts .xpftRfdFrame{display:block;width:100%;height:min(78vh,850px);min-height:620px;border:1px solid var(--line);border-radius:10px;background:#fff}
+      #tab-charts .xpftRfdFoot{font-size:10px;color:var(--muted);line-height:1.5;margin-top:9px}
       #tab-charts .xpftChartsWorkspace{display:grid;grid-template-columns:minmax(290px,350px) minmax(0,1fr);gap:14px;align-items:start;min-height:calc(100vh - 220px)}
       #tab-charts .xpftChartsLibrary,#tab-charts .xpftChartsPreview{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:13px}
       #tab-charts .xpftChartsLibrary{position:sticky;top:0;max-height:calc(100vh - 185px);overflow:auto;scrollbar-width:thin}
@@ -431,7 +459,7 @@
       #tab-charts .xpftRoutePair button b{font-size:18px}
       #tab-charts .xpftRoutePair button span{font-size:9px;color:var(--accent)}
       #tab-charts .xpftFaaChartFrame{display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:9px}\n      @media(max-width:980px){#tab-charts .xpftChartsWorkspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}#tab-charts .xpftBriefGrid{grid-template-columns:1fr}}
-      @media(max-width:720px){#tab-charts .xpftFaaChartFrame{height:68vh;min-height:440px}#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}}
+      @media(max-width:720px){#tab-charts .xpftRfdFrame{height:70vh;min-height:500px}#tab-charts .xpftFaaChartFrame{height:68vh;min-height:440px}#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}}
       body.light #tab-charts .xpftChartsLibrary,body.light #tab-charts .xpftChartsPreview,body.light #tab-charts .xpftApproachBrief{background:var(--card)}
     `;
     document.head.appendChild(style);
