@@ -3460,6 +3460,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     full.forEach(({f})=>{const d=friendAirport(f.dep),a=friendAirport(f.arr);if(d!=="—")airports.add(d);if(a!=="—")airports.add(a);if(d!=="—"&&a!=="—")routes.add(d+" → "+a);(f.landings||[]).forEach(l=>{landings++;if(l.vs!==null&&l.vs!==undefined&&Number.isFinite(Number(l.vs))&&Math.abs(Number(l.vs))<=180)soft++;});});
     return {xp,rank:rank[0],next:ranks[ranks.indexOf(rank)+1]||null,full:full.length,training:training.length,hours:secs/3600,nm,airports:airports.size,routes:routes.size,landings,soft,rows};
   }
+  window.xpftFriendCareerStats=friendCareerStats;
   function renderFriendProfile(uid,data){
     const root=el("xpftFriendProfile"),flights=Array.isArray(data.xpftFlightArchive)?data.xpftFlightArchive.slice().sort((a,b)=>(Number(b.start)||0)-(Number(a.start)||0)):[],stats=friendCareerStats(flights);
     const name=data.displayName||"Pilot",avatarUrl=data.avatarUrl||"",avatarHtml=/^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(avatarUrl)?'<img class="xpftFriendProfileAvatar" alt="" src="'+safe(avatarUrl)+'">':'<div class="xpftFriendProfileAvatar xpftFriendAvatarFallback">✈</div>';
