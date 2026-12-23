@@ -3375,13 +3375,14 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
   async function syncFlightArchive(user){
     if(!user||flightCloudBusy)return;flightCloudBusy=true;
     try{
-      const ref=db.collection("users").doc(user.uid),local=readLocalFlightArchive();let merged=[];
+      const ref=db.collection("friendProfiles").doc(user.uid),legacyRef=db.collection("users").doc(user.uid),local=readLocalFlightArchive();let merged=[];
       await db.runTransaction(async tx=>{
-        const snap=await tx.get(ref),data=snap.exists?snap.data():{},remote=Array.isArray(data.xpftFlightArchive)?data.xpftFlightArchive:[];
+        const snap=await tx.get(ref),legacySnap=await tx.get(legacyRef),data=snap.exists?snap.data():{},legacy=legacySnap.exists?legacySnap.data():{};
+        const remote=Array.isArray(data.xpftFlightArchive)?data.xpftFlightArchive:(Array.isArray(legacy.xpftFlightArchive)?legacy.xpftFlightArchive:[]);
         merged=mergeFlightArchive(remote,local);
         const compact=merged.slice(0,250).map(compactCloudFlight);
         if(JSON.stringify(remote)!==JSON.stringify(compact)){
-          tx.set(ref,{xpftFlightArchive:compact},{merge:true});
+          tx.set(ref,{uid:user.uid,xpftFlightArchive:compact,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
         }
       });
       const combined=mergeFlightArchive(local,merged);
@@ -3425,6 +3426,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     if(!snap.exists)await ref.set({uid:user.uid,email:(user.email||"").toLowerCase(),pilotId,displayName:name,avatarUrl:user.photoURL||"",createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
     const publicProfile={uid:user.uid,pilotId:pilotId,displayName:name,callsign:data.callsign||"",va:data.va||"",avatarUrl:data.avatarUrl||user.photoURL||"",updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
     await db.collection("pilotDirectory").doc(pilotId).set(publicProfile,{merge:true});
+    await db.collection("friendProfiles").doc(user.uid).set({uid:user.uid,pilotId,displayName:name,callsign:data.callsign||"",va:data.va||"",avatarUrl:data.avatarUrl||user.photoURL||"",updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
     el("xpftDisplayName").value=name;el("xpftDisplayCallsign").value=data.callsign||(()=>{try{return JSON.parse(localStorage.getItem("xpft_pilot_profile_v1")||"{}").callsign||"";}catch(e){return "";}})();el("xpftDisplayVA").value=data.va||(()=>{try{return JSON.parse(localStorage.getItem("xpft_pilot_profile_v1")||"{}").va||"";}catch(e){return "";}})();
     el("xpftAvatarFile").value="";
     el("xpftProfileHeading").textContent=name;
@@ -3499,7 +3501,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     try{
       const relation=await db.collection("users").doc(currentUser.uid).collection("friends").doc(uid).get();
       if(!relation.exists)throw new Error("Профиль доступен только после подтверждения дружбы.");
-      const snap=await db.collection("users").doc(uid).get();
+      const snap=await db.collection("friendProfiles").doc(uid).get();
       if(!snap.exists)throw new Error("Профиль пилота не найден.");
       renderFriendProfile(uid,snap.data()||{});
       root.scrollIntoView({behavior:"smooth",block:"start"});
@@ -3564,6 +3566,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
       const pilotId=el("xpftPilotId").value;
       await db.collection("users").doc(currentUser.uid).set({uid:currentUser.uid,email:(currentUser.email||"").toLowerCase(),displayName,callsign,va,avatarUrl,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
       await db.collection("pilotDirectory").doc(pilotId).set({uid:currentUser.uid,pilotId,displayName,callsign,va,avatarUrl,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+      await db.collection("friendProfiles").doc(currentUser.uid).set({uid:currentUser.uid,pilotId,displayName,callsign,va,avatarUrl,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
       // Display name is stored in Firestore; avoid Firebase Auth profile attribute validation.
       el("xpftProfileHeading").textContent=displayName;avatar(el("xpftAvatarPreview"),avatarUrl);
       message("xpftProfileMessage","Профиль сохранён.");
