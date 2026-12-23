@@ -2901,17 +2901,17 @@ function xpftApplyMapLabels(){
     map.on('zoomend',()=>{if(!detailActive)return;
       if(map.getZoom()>=12){if(!map.hasLayer(detailActive))detailActive.addTo(map);}
       else if(map.hasLayer(detailActive))map.removeLayer(detailActive);});
-    const NM={vec:'Язык интерфейса + детали аэропортов',vecdark:'Тёмная, язык интерфейса + детали',osm:'Только OSM (как раньше)',osmdark:'Только OSM тёмная'};
-    const bases={};bases[NM.osm]=airportMap;bases[NM.vec]=xpftVec.light;bases[NM.osmdark]=darkMap;bases[NM.vecdark]=xpftVec.dark;
+    const NM={vec:'Язык интерфейса + детали аэропортов',vecdark:'Тёмная, язык интерфейса + детали',osm:'Только OSM (как раньше)'};
+    const bases={};bases[NM.osm]=airportMap;bases[NM.vec]=xpftVec.light;bases[NM.vecdark]=xpftVec.dark;
     map.removeControl(xpftBaseControl);
     xpftBaseControl=L.control.layers(bases,null,{collapsed:true}).addTo(map);
-    // The previously used OSM map stays the default; the chosen layer is remembered.
+    // Keep only supported layers; migrate the removed OSM-dark preference to the standard OSM layer.
     let saved='';try{saved=localStorage.getItem('xpft_base_layer')||'';}catch(e){}
-    const pick=saved==='vec'?xpftVec.light:saved==='vecdark'?xpftVec.dark:saved==='osmdark'?darkMap:airportMap;
+    const pick=saved==='vec'?xpftVec.light:saved==='vecdark'?xpftVec.dark:airportMap;
     if(pick!==airportMap){map.removeLayer(airportMap);pick.addTo(map);}
     syncDetail(pick);
     map.on('baselayerchange',e=>{syncDetail(e.layer);
-      try{localStorage.setItem('xpft_base_layer',e.layer===xpftVec.light?'vec':e.layer===xpftVec.dark?'vecdark':e.layer===darkMap?'osmdark':'osm');}catch(_){}});
+      try{localStorage.setItem('xpft_base_layer',e.layer===xpftVec.light?'vec':e.layer===xpftVec.dark?'vecdark':'osm');}catch(_){}});
     xpftApplyMapLabels();
   }catch(e){console.warn('Vector map failed, raster kept',e);try{if(!map.hasLayer(airportMap))airportMap.addTo(map);}catch(_){}}
 })();
