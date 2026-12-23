@@ -3476,7 +3476,8 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
       '<div class="xpftFriendStats"><div><small>Полных рейсов</small><b>'+stats.full+'</b></div><div><small>Тренировок</small><b>'+stats.training+'</b></div><div><small>Налёт</small><b>'+stats.hours.toFixed(1)+' ч</b></div><div><small>Дистанция</small><b>'+stats.nm.toFixed(1)+' NM</b></div><div><small>Аэропортов</small><b>'+stats.airports+'</b></div><div><small>Маршрутов</small><b>'+stats.routes+'</b></div><div><small>Посадок</small><b>'+stats.landings+'</b></div><div><small>Мягких посадок ≤180 fpm</small><b>'+stats.soft+'</b></div></div>'+
       '<div class="xpftFriendFlightsTitle"><b>Журнал рейсов</b><span class="hint">'+flights.length+' в облачном архиве</span></div>'+
       (flightRows||'<div class="xpftEmpty">В облачном архиве пока нет сохранённых рейсов. Пилоту нужно войти в свой аккаунт и включить синхронизацию журнала.</div>');
-    el("xpftRefreshFriendProfile").onclick=()=>openFriendProfile(uid,null);\n    el("xpftCloseFriendProfile").onclick=()=>{root.style.display="none";root.innerHTML="";};
+    el("xpftRefreshFriendProfile").onclick=()=>openFriendProfile(uid,null);
+    el("xpftCloseFriendProfile").onclick=()=>{root.style.display="none";root.innerHTML="";};
     root.style.display="block";
   }
   async function openFriendProfile(uid,button){
