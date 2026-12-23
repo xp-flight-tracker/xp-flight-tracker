@@ -2906,7 +2906,14 @@ function xpftApplyMapLabels(){
     map.removeControl(xpftBaseControl);
     xpftBaseControl=L.control.layers(bases,null,{collapsed:true}).addTo(map);
     // Keep only supported layers; migrate removed layer preferences to standard OSM.
-    let saved='';try{saved=localStorage.getItem('xpft_base_layer')||'';}catch(e){}
+    let saved='';try{
+      saved=localStorage.getItem('xpft_base_layer')||'';
+      // One-time default migration: start everyone on standard OSM, then remember later manual choices.
+      if(localStorage.getItem('xpft_base_layer_default_osm_v1')!=='1'){
+        saved='osm';localStorage.setItem('xpft_base_layer','osm');
+        localStorage.setItem('xpft_base_layer_default_osm_v1','1');
+      }
+    }catch(e){}
     const pick=saved==='vecdark'?xpftVec.dark:airportMap;
     if(pick!==airportMap){map.removeLayer(airportMap);pick.addTo(map);}
     syncDetail(pick);
