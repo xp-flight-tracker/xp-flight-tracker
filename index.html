@@ -4490,66 +4490,54 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </script>
 
 
-<style id="xpft-icon-rail-refinement">
-/* Desktop navigation: compact icon rail; expands temporarily on hover. */
-@media (min-width:801px){
-  #app{grid-template-columns:76px minmax(0,1fr)!important}
-  #side{position:relative;z-index:80;width:76px;min-width:76px;overflow:visible;transition:width .2s ease,box-shadow .2s ease}
-  #side>header{height:76px;min-height:76px;padding:12px 8px;justify-content:center;gap:0;border-bottom:1px solid rgba(108,132,165,.16)}
-  #side>header h1,#side>header #status{display:none}
-  #side>header .dot{position:absolute;top:9px;right:9px;width:7px;height:7px}
-  #side nav{padding:12px 9px;gap:7px;overflow:visible;border-bottom:0}
-  #side .navSection{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0}
-  #side .navSection+.navSection{border-top:1px solid rgba(108,132,165,.13);padding-top:9px;margin-top:2px}
-  #side .navSection summary,#side .navPinnedTitle{display:none!important}
-  #side nav button{position:relative;width:56px;height:48px;min-height:48px;margin:0 auto;padding:0;justify-content:center;gap:0;border-radius:12px;color:transparent;font-size:0;overflow:visible}
-  #side nav button::before{width:24px;height:24px;margin:0;font-size:18px;color:#91a8c3;opacity:1}
-  #side nav button.active{background:linear-gradient(145deg,rgba(76,201,240,.2),rgba(76,201,240,.07));border-color:rgba(76,201,240,.28);box-shadow:inset 3px 0 #4cc9f0,0 4px 14px rgba(0,0,0,.12)}
+<style id="xpft-layout-restoration">
+/* XPFT desktop: restore a readable, permanently visible grouped sidebar. */
+@media (min-width:701px){
+  #app{grid-template-columns:252px minmax(0,1fr)!important}
+  #side{width:252px;min-width:252px;position:relative;z-index:5;overflow:hidden;background:linear-gradient(180deg,#101b2d 0%,#0b1422 100%);border-right:1px solid rgba(120,151,190,.18);box-shadow:8px 0 26px rgba(0,0,0,.16)}
+  #side>header{min-height:82px;padding:18px 16px;gap:10px;flex-wrap:wrap;border-bottom:1px solid rgba(120,151,190,.16)}
+  #side>header h1{display:block;flex:1 1 150px;font-size:12px;letter-spacing:1px;line-height:1.35}
+  #side>header::before{display:grid;width:34px;height:34px}
+  #side>header #status{display:block;flex-basis:100%;padding-left:44px;margin-top:-7px;font-size:10px}
+  #side>header .dot{position:absolute;top:21px;right:15px;width:8px;height:8px}
+  #side nav{display:flex;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;align-items:stretch;gap:9px;padding:14px 12px 20px;border:0}
+  #side .navSection{display:flex;flex-direction:column;gap:3px;width:100%;flex:none;padding:5px;border:1px solid rgba(120,151,190,.13);border-radius:12px;background:rgba(255,255,255,.025)}
+  #side .navSection+.navSection{margin:0}
+  #side .navSection summary,#side .navPinnedTitle{display:flex!important;align-items:center;padding:7px 9px 6px;color:#748aa8;font-size:9px;font-weight:800;letter-spacing:1.15px;text-transform:uppercase;list-style:none}
+  #side .navSection summary{cursor:pointer;justify-content:space-between}
+  #side .navSection summary::-webkit-details-marker{display:none}
+  #side .navSection summary::after{content:"⌄";color:#5f7899;font-size:13px}
+  #side .navSection:not([open]) summary::after{transform:rotate(-90deg)}
+  #side nav button{display:flex;width:100%;height:auto;min-height:39px;margin:0;padding:9px 10px;justify-content:flex-start;gap:10px;color:#a5b5ca;font-size:12px;line-height:1.25;border-radius:8px;border:1px solid transparent}
+  #side nav button::before{display:inline-grid;width:20px;min-width:20px;height:20px;margin:0;font-size:15px;color:#91a9c4}
+  #side nav button:hover{background:rgba(76,201,240,.075);border-color:rgba(76,201,240,.15);color:#e5f5ff}
+  #side nav button.active{color:#e8f8ff;background:linear-gradient(90deg,rgba(76,201,240,.18),rgba(76,201,240,.055));border-color:rgba(76,201,240,.2);box-shadow:inset 3px 0 #4cc9f0}
   #side nav button.active::before{color:#75dafa}
-  #side nav button:hover{background:rgba(76,201,240,.1);border-color:rgba(76,201,240,.2)}
-  #side.xpft-nav-expanded{position:absolute;inset:0 auto 0 0;width:252px;min-width:252px;box-shadow:18px 0 38px rgba(0,0,0,.38);background:linear-gradient(180deg,#101d30 0%,#0b1423 100%);border-right:1px solid rgba(76,201,240,.22)}
-  #side.xpft-nav-expanded>header{height:auto;min-height:76px;padding:17px 16px;justify-content:flex-start;gap:11px}
-  #side.xpft-nav-expanded>header h1{display:block;font-size:13px;letter-spacing:.65px}
-  #side.xpft-nav-expanded>header #status{display:block;position:absolute;left:61px;top:45px;font-size:10px}
-  #side.xpft-nav-expanded>header .dot{position:static;width:9px;height:9px}
-  #side.xpft-nav-expanded nav{padding:12px;gap:7px}
-  #side.xpft-nav-expanded .navSection{gap:5px}
-  #side.xpft-nav-expanded .navSection+.navSection{padding-top:10px;margin-top:3px}
-  #side.xpft-nav-expanded .navSection summary{display:block!important;padding:4px 10px 3px;color:#7086a2;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;list-style:none}
-  #side.xpft-nav-expanded .navPinnedTitle{display:block!important;padding:4px 10px 3px;color:#7086a2;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
-  #side.xpft-nav-expanded nav button{width:100%;height:42px;min-height:42px;margin:0;padding:10px 12px;justify-content:flex-start;gap:12px;color:#a9b9ce;font-size:12px;text-align:left}
-  #side.xpft-nav-expanded nav button::before{width:22px;height:22px;flex:0 0 22px;font-size:16px}
-  #side.xpft-nav-expanded nav button.active{color:#e5f8ff}
-  #side.xpft-nav-expanded nav button.active::before{color:#75dafa}
 }
-@media(max-width:800px){
-  #side nav button{color:var(--text)}
+@media(min-width:701px) and (max-width:1050px){
+  #app{grid-template-columns:224px minmax(0,1fr)!important}
+  #side{width:224px;min-width:224px}
 }
+@media(max-width:700px){
+  #side{max-height:44vh;overflow:hidden}
+  #side nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;overflow-y:auto;gap:7px;padding:10px}
+  #side .navSection{min-width:0}
+  #side .navSection summary,#side .navPinnedTitle{font-size:9px}
+  #side nav button{min-width:0;padding:8px;font-size:11px}
+  #side nav button::before{width:18px}
+}
+/* Cohesive aviation-console surfaces without changing component behavior. */
+#contentArea{background:radial-gradient(ellipse at 80% 0%,rgba(31,76,112,.13),transparent 38%),#0b1220}
+#contentArea>.tab{padding:26px clamp(16px,2.4vw,34px) 34px}
+.pageTop{margin-bottom:24px;align-items:center}
+.pageTop h2{font-size:clamp(22px,2vw,28px);font-weight:760;letter-spacing:-.65px}
+.pageTop p{max-width:760px;font-size:12px;line-height:1.55;color:#8fa2bd}
+.card{border:1px solid rgba(120,151,190,.17);border-radius:13px;background:linear-gradient(145deg,rgba(23,37,59,.96),rgba(17,29,47,.98));box-shadow:0 8px 22px rgba(0,0,0,.13)}
+.card h3{letter-spacing:.1px}
+.tile{border:1px solid rgba(120,151,190,.16);border-radius:12px;background:linear-gradient(145deg,rgba(25,42,66,.96),rgba(17,29,47,.98));box-shadow:0 5px 16px rgba(0,0,0,.12)}
+button:not(.navSection button){transition:background-color .16s ease,border-color .16s ease,transform .16s ease}
+button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
+@media(max-width:700px){#contentArea>.tab{padding:16px 12px 24px}.pageTop{align-items:flex-start;flex-direction:column;gap:8px}}
 </style>
-<script id="xpft-icon-rail-controller">
-(function(){
-  var side=document.getElementById('side');
-  if(!side)return;
-  var desktop=window.matchMedia('(min-width:801px)');
-  function collapse(){side.classList.remove('xpft-nav-expanded');}
-  function expand(){if(desktop.matches)side.classList.add('xpft-nav-expanded');}
-  side.addEventListener('pointerenter',expand);
-  side.addEventListener('pointerleave',collapse);
-  side.addEventListener('click',function(e){
-    if(e.target&&e.target.closest&&e.target.closest('nav button[data-tab]'))collapse();
-  },true);
-  function labels(){
-    side.querySelectorAll('nav button[data-tab]').forEach(function(b){
-      var label=(b.textContent||'').trim();
-      b.setAttribute('title',label);
-      b.setAttribute('aria-label',label);
-    });
-    if(!desktop.matches)collapse();
-  }
-  labels();
-  if(desktop.addEventListener)desktop.addEventListener('change',labels);
-  else if(desktop.addListener)desktop.addListener(labels);
-})();
-</script>
 </body>
 </html>
