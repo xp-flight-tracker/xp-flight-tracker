@@ -5072,10 +5072,32 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
   #hudRight{max-height:34dvh!important}
 }
 @media (hover:none) and (max-width:800px){
-  #side nav button[data-tab]{touch-action:pan-x manipulation!important;-webkit-tap-highlight-color:transparent}
+  #side nav button[data-tab]{touch-action:pan-x!important;-webkit-tap-highlight-color:transparent}
   #map .leaflet-control-zoom a{width:42px!important;height:42px!important;line-height:42px!important}
 }
 </style>
+
+
+<script id="xpft-mobile-nav-group-controller">
+(function(){
+  var mq=window.matchMedia('(max-width:800px)');
+  var groups=[].slice.call(document.querySelectorAll('#side nav details.navSection'));
+  function sync(){
+    groups.forEach(function(group){
+      if(mq.matches){
+        if(group.dataset.xpftPriorOpen===undefined)group.dataset.xpftPriorOpen=group.open?'1':'0';
+        group.open=true;
+      }else if(group.dataset.xpftPriorOpen!==undefined){
+        group.open=group.dataset.xpftPriorOpen==='1';
+        delete group.dataset.xpftPriorOpen;
+      }
+    });
+  }
+  sync();
+  if(mq.addEventListener)mq.addEventListener('change',sync);
+  else if(mq.addListener)mq.addListener(sync);
+})();
+</script>
 
 </body>
 </html>
