@@ -4909,5 +4909,173 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 }
 </style>
 
+
+<style id="xpft-responsive-device-layout-v2">
+/* Real component selectors: tablet and phone refinements. Desktop wide layout remains untouched. */
+@media (min-width:801px) and (max-width:1100px){
+  #contentArea>.tab{padding:22px clamp(16px,2vw,24px) 30px}
+  #tab-dashboard .xd-head{gap:14px;flex-wrap:wrap}
+  #tab-dashboard .xd-lower{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #tab-dashboard .xpftDashMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #tab-live .grid,#tab-log .stats,#tab-xp .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #tab-fleet .fleetAddModes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #tab-fleet .fleetGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #tab-settings .settingsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #tab-settings .settingsLanguage{grid-column:1/-1}
+  #tab-settings .settingsLeft{grid-column:1}
+  #tab-settings .settingsPublish{grid-column:2;grid-row:auto;position:static}
+  #tab-charts .chartsPdfViewer{height:65vh;min-height:400px}
+  #tab-flightboard iframe{min-height:65vh}
+  #mapHud{gap:9px}
+  #brandHud{min-width:145px}
+  #airportSearchWrap{max-width:260px}
+  #hudRight{width:300px!important;max-width:300px!important}
+}
+@media (min-width:801px) and (max-width:1100px) and (hover:none){
+  /* Touch tablets cannot hover-open the desktop icon rail: show its full navigation. */
+  #app{display:flex!important}
+  #side{flex:0 0 210px!important;width:210px!important;min-width:210px!important;max-width:210px!important}
+  #side>header{display:flex!important;width:210px!important;height:auto!important;min-height:76px!important;
+    padding:14px 12px!important;justify-content:flex-start!important;gap:9px!important;flex-wrap:wrap!important}
+  #side>header h1{display:block!important;flex:1 1 100%!important;font-size:12px!important}
+  #side>header #status{display:block!important;flex:1 1 100%!important;font-size:10px!important}
+  #side>header::before{display:none!important}
+  #side nav{padding:9px!important;gap:6px!important}
+  #side .navSection{display:block!important;padding:4px!important;border:1px solid rgba(108,132,165,.12)!important}
+  #side .navSection summary,#side .navPinnedTitle{display:block!important}
+  #side nav button[data-tab]{width:100%!important;min-width:0!important;max-width:none!important;
+    height:auto!important;min-height:38px!important;flex:0 0 auto!important;justify-content:flex-start!important;
+    padding:8px 9px!important;gap:8px!important;color:#c8d1dc!important;font-size:11px!important}
+  #side nav button[data-tab]::before{width:18px!important;min-width:18px!important;font-size:14px!important}
+  #contentArea{flex:1 1 0!important;width:auto!important;max-width:none!important;margin:0!important}
+}
+@media (max-width:800px){
+  /* The nav is a horizontally scrollable touch strip; labels remain visible under each icon. */
+  #app{display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:62px minmax(0,1fr)!important;height:100vh!important;height:100dvh!important}
+  #side{grid-row:1!important;grid-column:1!important;display:flex!important;flex-direction:row!important;
+    width:100%!important;min-width:0!important;max-width:none!important;height:62px!important;
+    min-height:62px!important;max-height:62px!important;overflow:hidden!important}
+  #side>header{display:none!important}
+  #side nav{display:flex!important;flex-direction:row!important;align-items:stretch!important;
+    gap:4px!important;padding:5px 7px!important;overflow-x:auto!important;overflow-y:hidden!important;
+    scroll-snap-type:x proximity!important;scrollbar-width:none!important}
+  #side nav::-webkit-scrollbar{display:none!important}
+  #side .navSection{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;
+    align-items:stretch!important;gap:4px!important;width:auto!important;min-width:0!important;
+    padding:0!important;margin:0!important;border:0!important;background:transparent!important}
+  #side .navSection summary,#side .navPinnedTitle{display:none!important}
+  #side nav button[data-tab]{
+    display:flex!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;
+    max-width:58px!important;height:51px!important;min-height:51px!important;margin:0!important;
+    padding:4px 2px 3px!important;flex-direction:column!important;justify-content:center!important;
+    align-items:center!important;gap:2px!important;overflow:hidden!important;
+    border:1px solid transparent!important;border-radius:9px!important;
+    color:#9fb0c5!important;font-size:9px!important;line-height:1.05!important;
+    text-align:center!important;white-space:normal!important;scroll-snap-align:start}
+  #side nav button[data-tab]::before{
+    display:grid!important;place-items:center!important;flex:0 0 20px!important;
+    width:22px!important;height:20px!important;margin:0!important;
+    color:#91a8c3!important;font-size:16px!important;line-height:20px!important}
+  #side nav button[data-tab]::after{
+    content:attr(aria-label)!important;display:block!important;max-width:100%!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+    color:inherit!important;font-size:8px!important;font-weight:650!important;line-height:10px!important}
+  #side nav button[data-tab].active{
+    color:#e7f8ff!important;background:rgba(76,201,240,.13)!important;
+    border-color:rgba(76,201,240,.25)!important;box-shadow:none!important}
+  #side nav button[data-tab].active::before{color:#75dafa!important}
+  #side nav button:not([data-tab]){display:none!important}
+  #contentArea{grid-row:2!important;grid-column:1!important;display:block!important;
+    position:relative!important;width:100%!important;max-width:none!important;min-width:0!important;
+    height:100%!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+  #contentArea>.tab{position:absolute!important;inset:0!important;width:100%!important;max-width:100%!important;
+    min-width:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+    padding:15px 13px max(24px,env(safe-area-inset-bottom))!important;overscroll-behavior:contain}
+  #mapScreen{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:none}
+  #mapScreen.active{display:block!important}
+  #map{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+  #mapHud{inset:8px 8px auto!important;display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+  #brandHud{min-width:0!important;padding:8px 10px!important}
+  #brandHud .hudTitle{font-size:10px!important}
+  #brandHud .hudSub{font-size:8px!important}
+  #airportSearchWrap{order:3!important;flex:1 1 100%!important;max-width:none!important;margin:0!important}
+  #airportSearch{height:40px!important;font-size:14px!important}
+  #hudRight{position:absolute!important;top:auto!important;right:8px!important;left:8px!important;
+    bottom:8px!important;width:auto!important;max-width:none!important;max-height:39dvh!important;
+    overflow:auto!important;z-index:1100}
+  #hudAircraftPhoto{height:100px!important}
+  #flightDetailPanel{left:8px!important;right:8px!important;top:auto!important;bottom:8px!important;
+    width:auto!important;max-height:48dvh!important;z-index:1200}
+  #tab-dashboard .xd-head{align-items:flex-start!important;flex-direction:column!important;gap:10px!important}
+  #tab-dashboard .xd-title{font-size:25px!important;line-height:1.15!important}
+  #tab-dashboard .xd-hero{padding:18px!important}
+  #tab-dashboard .xpftDashMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #tab-dashboard .xd-lower{grid-template-columns:minmax(0,1fr)!important}
+  #tab-dashboard .xd-section{min-width:0!important;padding:14px!important}
+  #tab-live .grid,#tab-log .stats,#tab-xp .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #tab-live .tile{min-width:0!important;padding:11px!important}
+  #tab-live .tile .v{font-size:20px!important}
+  #tab-log .historyMapHeader{align-items:flex-start!important;flex-wrap:wrap!important;gap:10px!important}
+  #flightOverviewMap{height:260px!important;max-width:100%!important}
+  #tab-log .actions{display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+  #tab-log .jcard{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;padding:12px!important}
+  #tab-log .jthumb{width:100%!important;height:130px!important}
+  #tab-log .jright{grid-column:auto!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;min-width:0!important}
+  #tab-log .jmeta{gap:8px 14px!important}
+  #tab-log .gtable{display:block!important;width:100%!important;overflow-x:auto!important;white-space:nowrap!important}
+  #tab-fleet .fleetAddModes{grid-template-columns:minmax(0,1fr)!important;gap:9px!important}
+  #tab-fleet .fleetMode{padding:14px!important}
+  #tab-fleet .fleetGrid{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}
+  #tab-fleet .fleetPhotoWrap{height:170px!important}
+  #tab-fleet #fleetForm{grid-template-columns:minmax(0,1fr)!important}
+  #tab-fleet #fleetForm input,#tab-fleet #fleetForm button{grid-column:1!important;width:100%!important;min-width:0!important}
+  #tab-fleet #fleetLookupForm{display:flex!important;flex-direction:column!important}
+  #tab-fleet #fleetLookupForm input,#tab-fleet #fleetLookupForm button{width:100%!important;min-width:0!important}
+  #tab-settings .settingsGrid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+  #tab-settings .settingsLanguage,#tab-settings .settingsLeft,#tab-settings .settingsPublish{grid-column:1!important;grid-row:auto!important;position:static!important;min-width:0!important}
+  #tab-settings .settingsCard{padding:14px!important}
+  #tab-settings .settingRow{align-items:flex-start!important;flex-direction:column!important;gap:8px!important}
+  #tab-settings .settingRow>*{max-width:100%!important}
+  #tab-settings .setInput,#tab-settings select,#tab-settings input{width:100%!important;min-width:0!important}
+  #tab-settings .segmented{max-width:100%!important;flex-wrap:wrap!important}
+  #tab-charts .chartsHub{padding:13px!important}
+  #tab-charts .chartsSearchRow{display:flex!important;flex-direction:column!important;gap:8px!important}
+  #tab-charts .chartsSearchRow input,#tab-charts .chartsSearchRow button{width:100%!important;min-width:0!important}
+  #tab-charts .chartsFilterRow{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+  #tab-charts .chartsList{grid-template-columns:minmax(0,1fr)!important}
+  #tab-charts .chartsPdfViewer{width:100%!important;height:62dvh!important;min-height:320px!important;max-height:680px!important}
+  #tab-charts .chartsEmbedded{width:100%!important;height:62dvh!important;min-height:320px!important}
+  #tab-flightboard iframe{width:100%!important;min-height:70dvh!important}
+  #tab-profile .card{padding:14px!important}
+  #tab-profile .xpftCenterTabs{width:100%!important;overflow-x:auto!important}
+  #tab-profile .xpftCenterTabs button{flex:1 0 auto!important}
+  #tab-profile .xpftProfileStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #tab-profile .achGrid,#tab-profile .recGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #tab-weather .weatherSearch{display:flex!important;flex-direction:column!important}
+  #tab-weather .weatherSearch input,#tab-weather .weatherSearch button{width:100%!important;min-width:0!important}
+  #tab-simbrief .card{padding:14px!important}
+  #tab-navdata .xpftNavdataCard,#tab-navdata .xpftNavdataHero{padding:14px!important}
+  #tab-navdata .settingRow{align-items:flex-start!important;flex-direction:column!important}
+  #tab-navdata .xpftNavdataButton{width:100%!important}
+  .pageTop{margin-bottom:16px!important}
+  .pageTop h2{font-size:22px!important}
+  .pageTop p{font-size:12px!important}
+  input,select,textarea,button{font-size:16px}
+}
+@media (max-width:420px){
+  #side nav button[data-tab]{flex-basis:54px!important;width:54px!important;min-width:54px!important;max-width:54px!important}
+  #contentArea>.tab{padding-left:10px!important;padding-right:10px!important}
+  #tab-live .grid,#tab-log .stats,#tab-xp .grid{grid-template-columns:minmax(0,1fr)!important}
+  #tab-profile .achGrid,#tab-profile .recGrid{grid-template-columns:minmax(0,1fr)!important}
+  #tab-dashboard .xpftDashMetrics{grid-template-columns:minmax(0,1fr)!important}
+  #hudRight{max-height:34dvh!important}
+}
+@media (hover:none) and (max-width:800px){
+  #side nav button[data-tab]{touch-action:pan-x manipulation!important;-webkit-tap-highlight-color:transparent}
+  #map .leaflet-control-zoom a{width:42px!important;height:42px!important;line-height:42px!important}
+}
+</style>
+
 </body>
 </html>
