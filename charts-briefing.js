@@ -241,9 +241,8 @@
     // RFD's current airport chart library exposes a dedicated page per ICAO.
     // The older chartoaci.html endpoint is legacy and no longer the primary viewer.
     const url='https://randomflightdatabase.fr/charts/'+encodeURIComponent(icao)+'/';
-    const frame=$('xpftRfdFrame'),link=$('xpftRfdOpen'),input=$('xpftRfdIcao'),status=$('xpftRfdStatus');
+    const frame=$('xpftRfdFrame'),input=$('xpftRfdIcao'),status=$('xpftRfdStatus');
     if(input)input.value=icao;
-    if(link){link.href=url;link.hidden=false;}
     if(status)status.textContent='Загружаю библиотеку схем '+icao+'…';
     if(frame){
       if(frame.dataset.xpftUrl!==url){
@@ -303,7 +302,7 @@
     preview.append(viewerFrame,briefing);
     workspace.append(library,preview);
     const rfdPanel=document.createElement('section');rfdPanel.className='xpftRfdPanel';
-    rfdPanel.innerHTML='<div class="xpftRfdHead"><div><b>Авиационные схемы · RFD</b><span>Аэродромные схемы, руление, SID, STAR и заходы по ICAO — в одном встроенном просмотрщике.</span></div><a id="xpftRfdOpen" class="settingAction" href="https://randomflightdatabase.fr/charts/USSS/" target="_blank" rel="noopener noreferrer">Резервное открытие ↗</a></div><div class="xpftRfdControls"><label for="xpftRfdIcao">ICAO</label><input id="xpftRfdIcao" maxlength="4" value="USSS" autocomplete="off" spellcheck="false"><button id="xpftRfdLoad" class="settingAction" type="button">Загрузить схемы</button><span>Выбор аэропорта в поиске выше автоматически обновляет схемы.</span></div><div id="xpftRfdStatus" class="xpftRfdStatus" role="status">Готовлю библиотеку схем…</div><iframe id="xpftRfdFrame" class="xpftRfdFrame" title="Встроенная библиотека авиационных схем RFD" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="xpftRfdFoot">Источник: Random Flight Database. Данные предназначены для авиасимуляторов; для реальной навигации сверяй действующие официальные AIP и NOTAM.</div>';
+    rfdPanel.innerHTML='<div class="xpftRfdHead"><div><b>Авиационные схемы · RFD</b><span>Аэродромные схемы, руление, SID, STAR и заходы по ICAO — в одном встроенном просмотрщике.</span></div></div><div class="xpftRfdControls"><label for="xpftRfdIcao">ICAO</label><input id="xpftRfdIcao" maxlength="4" value="USSS" autocomplete="off" spellcheck="false"><button id="xpftRfdLoad" class="settingAction" type="button">Загрузить схемы</button><span>Выбор аэропорта в поиске выше автоматически обновляет схемы.</span></div><div id="xpftRfdStatus" class="xpftRfdStatus" role="status">Готовлю библиотеку схем…</div><iframe id="xpftRfdFrame" class="xpftRfdFrame" title="Встроенная библиотека авиационных схем RFD" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="xpftRfdFoot">Источник: Random Flight Database. Данные предназначены для авиасимуляторов; для реальной навигации сверяй действующие официальные AIP и NOTAM.</div>';
     card.prepend(workspace);
     preview.prepend(rfdPanel);
     const rfdInput=$('xpftRfdIcao'),rfdButton=$('xpftRfdLoad');
