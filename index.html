@@ -2199,7 +2199,7 @@ async function xpftAttachLandingProfile(landing,analysisId,flightId){
     const cv=document.getElementById('fdAnalysis_'+analysisId);if(cv)window.XPFTLandingAnalysis.renderChart(cv,profile);
   });
 }
-function getPluginData(){
+async function getPluginData(){
   if(Date.now()<window.__plugFailUntil) throw new Error('bridge backoff');
   let t;
   try{t=await xpftBridgeFetch('/telemetry');}catch(e){window.__plugOk=false;window.__plugFailUntil=Date.now()+3000;throw e;}
