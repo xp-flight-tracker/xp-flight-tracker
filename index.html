@@ -2225,9 +2225,9 @@ async function pollOnce() {
     if (!r.ok) throw new Error('XPFT API unavailable');
     const s = await r.json();
     const apiId=window.XPFTLandingAnalysis?window.XPFTLandingAnalysis.ingest(s,'api_state'):null;
-    if(apiId)window.__xpftApiPendingAnalysisId=apiId;
+    if(apiId){window.__xpftApiPendingAnalysisId=apiId;window.__xpftApiPriorLanding=s.last_landing||null;}
     const pendingId=window.__xpftApiPendingAnalysisId;
-    if(pendingId&&s.last_landing&&!s.last_landing.analysisId){const t=Number(s.last_landing.t||s.last_landing.timestamp||0)*1000;if(!t||Math.abs(Date.now()-t)<20000){xpftAttachLandingProfile(s.last_landing,pendingId,s.flight&&s.flight.id);window.__xpftApiPendingAnalysisId=null;}}
+    if(pendingId&&s.last_landing&&s.last_landing!==window.__xpftApiPriorLanding&&!s.last_landing.analysisId){xpftAttachLandingProfile(s.last_landing,pendingId,s.flight&&s.flight.id);window.__xpftApiPendingAnalysisId=null;window.__xpftApiPriorLanding=null;}
     lastState=s; render(s); return;
   } catch(apiError) {}
   try {
