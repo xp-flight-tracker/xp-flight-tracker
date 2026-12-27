@@ -35,11 +35,14 @@ def main():
         managed = page.evaluate("""() => ({
             flag: window.__XPFT_CHARTS_MANAGED === true,
             legacyGlobal: typeof window.xpftSelectAirport !== "function",
-            legacyRfd: !document.querySelector("#xpftRfdFrame, #xpftRfdIcao, #xpftRfdOpen"),
+            legacyRfd: !document.querySelector("#xpftRfdFrame, #xpftRfdIcao, #xpftRfdOpen, .xpftRfdPanel"),
+            singleSearch: document.querySelectorAll("#tab-charts #xpftAirportSearch").length === 1,
+            noEmbeddedThirdPartyFrame: document.querySelectorAll("#tab-charts iframe").length === 0,
+            noLegacyInlineController: ![...document.scripts].some(script => /xpftFindAirport|xpftRenderCharts|xpftOpenChart/.test(script.textContent || "")),
             viewerHidden: document.querySelector("#xpftChartPdfViewer").hidden === true,
             viewerDisplay: getComputedStyle(document.querySelector("#xpftChartPdfViewer")).display
         })""")
-        assert managed["flag"] and managed["legacyGlobal"] and managed["legacyRfd"], f"Legacy charts controller still active: {managed}"
+        assert all(managed[key] for key in ["flag", "legacyGlobal", "legacyRfd", "singleSearch", "noEmbeddedThirdPartyFrame", "noLegacyInlineController"]), f"Duplicate/legacy charts UI still active: {managed}"
         assert managed["viewerHidden"] and managed["viewerDisplay"] == "none", f"PDF viewer is visible before chart selection: {managed}"
 
         index = page.evaluate("""async () => {
@@ -58,6 +61,8 @@ def main():
 
         page.locator('#xpftChartFilters [data-chart-filter="sid"]').click()
         assert page.locator("#xpftAirportChartList [data-chart-ref]").count() >= 1, "SID filter returned no charts"
+        page.locator('#xpftChartFilters [data-chart-filter="ground"]').click()
+        assert page.locator("#xpftAirportChartList [data-chart-ref]").count() >= 1, "Taxi/ground category alias returned no charts"
         page.locator('#xpftChartFilters [data-chart-filter="all"]').click()
         page.locator("#xpftAirportChartList [data-chart-ref]").first.click()
         page.wait_for_selector("#xpftChartPdfViewer:not([hidden])", timeout=10000)
