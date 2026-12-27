@@ -3328,7 +3328,26 @@ function xpftPlanHtml(f){
 }
 function xpftDrawPlanOnMap(f){
   if(!f.plan||!f.plan.wps||f.plan.wps.length<2||!window.L)return;
-  const ln=L.polyline(f.plan.wps,{color:'#ff4fa3',weight:3,opacity:.85,dashArray:'8 6'}).addTo(map);
+  const pts=f.plan.wps.map(p=>Array.isArray(p)?[Number(p[0]),Number(p[1])]:[Number(p.lat),Number(p.lon)])
+    .filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  // Extend only the displayed planned route to the published runway threshold.
+  // This does not alter the recorded aircraft track or touchdown telemetry.
+  const arrival=String(f.arr&&f.arr.icao||'').toUpperCase();
+  const thresholds={
+    UDYZ:{rwy:'08',lat:40.1471528,lon:44.3732944}
+  };
+  const thr=thresholds[arrival];
+  if(thr&&pts.length){
+    const last=pts[pts.length-1],dLat=(thr.lat-last[0])*60,dLon=(thr.lon-last[1])*60*Math.cos(thr.lat*Math.PI/180);
+    if(Math.hypot(dLat,dLon)>0.05)pts.push([thr.lat,thr.lon]);
+    const ln=L.polyline(pts,{color:'#ff4fa3',weight:3,opacity:.9,dashArray:'8 6'}).addTo(map);
+    histMarkers.push(ln);
+    const marker=L.circleMarker([thr.lat,thr.lon],{radius:6,color:'#fff',weight:2,fillColor:'#ff4fa3',fillOpacity:1})
+      .bindTooltip(arrival+' · RWY '+thr.rwy,{permanent:true,direction:'top',className:'rtLabel'}).addTo(map);
+    histMarkers.push(marker);
+    return;
+  }
+  const ln=L.polyline(pts,{color:'#ff4fa3',weight:3,opacity:.85,dashArray:'8 6'}).addTo(map);
   histMarkers.push(ln);
 }
 
