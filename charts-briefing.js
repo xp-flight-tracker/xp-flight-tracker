@@ -290,7 +290,7 @@
     const chart=(selectedAirport&&selectedAirport.charts||[]).find(c=>c.ref===ref);if(!chart)return;
     selectedChart=chart;
     const viewer=$('xpftChartPdfViewer'),head=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),link=$('xpftChartOpenOriginal');
-    if(viewer){viewer.hidden=false;viewer.src=chart.url;viewer.title='Схема: '+chart.title;}
+    if(viewer){viewer.hidden=false;viewer.src=chart.url;viewer.title='Схема: '+chart.title;const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;}
     if(head)head.textContent=chart.title;
     if(meta)meta.textContent=chart.ref+' · '+(chart.externalPage?'страница официального eAIP':'PDF из официального источника')+'. Проверяй действующий AIRAC и NOTAM.';
     if(link){link.href=chart.url;link.hidden=false;textContentSafe(link,chart.externalPage?'Открыть страницу AIP ↗':'Открыть исходный PDF ↗');}
@@ -358,6 +358,25 @@
     input.addEventListener('input',()=>{clearTimeout(searchTimer);const q=input.value.trim();if(q.length<2)return;searchTimer=setTimeout(()=>searchAirports(q,false),380);});
     input.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);}} ,true);
     if(button){button.textContent='Найти';button.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);},true);}
+  }
+  let localChartObjectUrl=null;
+  function bindLocalPdfUpload() {
+    const input=$('xpftChartPdf'),viewer=$('xpftChartPdfViewer');
+    if(!input||!viewer||input.dataset.xpftBound==='1')return;
+    input.dataset.xpftBound='1';
+    input.addEventListener('change',()=>{
+      const file=input.files&&input.files[0];if(!file)return;
+      if(!/application\/pdf/i.test(file.type)&&!/\.pdf$/i.test(file.name))return;
+      if(localChartObjectUrl)URL.revokeObjectURL(localChartObjectUrl);
+      localChartObjectUrl=URL.createObjectURL(file);
+      viewer.src=localChartObjectUrl;viewer.hidden=false;viewer.title=file.name;
+      const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;
+      const title=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),name=$('xpftChartPdfName');
+      if(title)title.textContent=file.name;
+      if(meta)meta.textContent='Локальный PDF · '+(file.size/1048576).toFixed(1)+' МБ';
+      if(name)name.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' МБ';
+      selectedChart=null;renderCharts();
+    });
   }
   function readPlan() { try{return JSON.parse(localStorage.getItem('xpft_simbrief_plan')||'null');}catch(e){return null;} }
   async function renderRouteAirportSummary(code,node) {
@@ -519,7 +538,7 @@
     addStyles();installLayout();bindSearch();bindChartControls();insertRouteBrief();bindNavigation();
     const original=$('xpftAirportHeading');
     if(original&&window.MutationObserver)new MutationObserver(()=>{if(selectedAirport)updateFavouriteButton();}).observe(original,{childList:true,subtree:true,characterData:true});
-    renderQuickAirports();renderRouteBrief();
+    renderQuickAirports();renderRouteBrief();bindLocalPdfUpload();
     if(weatherTimer)clearInterval(weatherTimer);
     weatherTimer=setInterval(()=>{const tab=$('tab-charts'),current=selectedAirport;if(tab&&tab.classList.contains('active')&&current){const code=weatherAirportCode(current);if(!code)return;fetchWeather(code).then(wx=>{if(selectedAirport!==current)return;selectedWeather=wx;loadRunways().then(map=>{if(selectedAirport!==current)return;renderBriefing(current,map.get(String(current.ident||current.icao||code).toUpperCase())||map.get(code)||[],wx);});}).catch(()=>{});}},5*60*1000);
     loadAirportIndex().catch(()=>{});
