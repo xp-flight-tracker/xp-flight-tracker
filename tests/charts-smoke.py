@@ -2,7 +2,7 @@ import os
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("XPFT_BASE_URL", "http://127.0.0.1:8000/")
-GLOBAL_AIRPORTS = ["KJFK", "EGLL", "RJTT", "YSSY", "ULLI"]
+GLOBAL_AIRPORTS = ["KJFK", "EGLL", "RJTT", "YSSY", "ULLI", "USSS"]
 
 
 def search_code(page, code):
