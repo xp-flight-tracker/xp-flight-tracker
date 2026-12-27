@@ -272,7 +272,7 @@
     const chart=(selectedAirport&&selectedAirport.charts||[]).find(c=>c.ref===ref);if(!chart)return;
     selectedChart=chart;
     const viewer=$('xpftChartPdfViewer'),head=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),link=$('xpftChartOpenOriginal');
-    if(viewer){viewer.hidden=false;const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;renderPdfDocument(chart.url);}
+    if(viewer){viewer.hidden=false;const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;renderPdfDocument(chart.url,!!chart.externalPage);}
     if(head)head.textContent=chart.title;
     if(meta)meta.textContent=chart.ref+' · '+(chart.externalPage?'страница официального eAIP':'PDF из официального источника')+'. Проверяй действующий AIRAC и NOTAM.';
     if(link){link.href=chart.url;link.hidden=false;textContentSafe(link,chart.externalPage?'Открыть страницу AIP ↗':'Открыть исходный PDF ↗');}
@@ -375,9 +375,14 @@
   async function chartCachePut(key,bytes){
     try{const db=await chartCacheDb();if(!db)return;await new Promise(resolve=>{const tx=db.transaction('pdfs','readwrite');tx.objectStore('pdfs').put(bytes,key);tx.oncomplete=tx.onerror=()=>resolve();});}catch(e){}
   }
-  async function renderPdfDocument(url){
+  async function renderPdfDocument(url,externalPage=false){
     const root=$('xpftChartPdfViewer');if(!root)return;
-    root.hidden=false;root.innerHTML='<div class="xpftPdfEmpty">Загружаю PDF…</div>';
+    root.hidden=false;
+    if(externalPage){
+      root.innerHTML='<iframe class="xpftAipFrame" title="Официальная публикация eAIP" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+      const frame=root.querySelector('iframe');frame.src=url;return;
+    }
+    root.innerHTML='<div class="xpftPdfEmpty">Загружаю PDF…</div>';
     try{
       const pdfjs=await loadPdfJs();
       let bytes=await chartCacheGet(url),doc;
@@ -571,6 +576,7 @@
       #tab-charts .xpftRoutePair button small{font-size:9px;color:var(--muted)}
       #tab-charts .xpftRoutePair button b{font-size:18px}
       #tab-charts .xpftRoutePair button span{font-size:9px;color:var(--accent)}
+      #tab-charts .xpftAipFrame{display:block;width:100%;height:100%;min-height:430px;border:0;background:#fff}
       #tab-charts .xpftPdfCanvasWrap{width:100%;height:100%;min-height:430px;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:12px;background:#111820}
       #tab-charts #xpftPdfCanvas{display:block;max-width:none;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.35)}
       #tab-charts #xpftChartPdfViewer.night #xpftPdfCanvas{filter:invert(1) hue-rotate(180deg)}
