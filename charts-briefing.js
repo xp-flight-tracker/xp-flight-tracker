@@ -395,29 +395,85 @@
   async function chartCachePut(key,bytes){
     try{const db=await chartCacheDb();if(!db)return;await new Promise(resolve=>{const tx=db.transaction('pdfs','readwrite');tx.objectStore('pdfs').put(bytes,key);tx.oncomplete=tx.onerror=()=>resolve();});}catch(e){}
   }
+  let activePdfAbortController=null;
+  function isValidPdfBytes(buffer){
+    if(!buffer||buffer.byteLength<5)return false;
+    const bytes=new Uint8Array(buffer,0,5);
+    return bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46&&bytes[4]===0x2d;
+  }
+  async function fetchPdfBuffer(url,timeoutMs,outerSignal){
+    const controller=new AbortController();
+    const abortOuter=()=>controller.abort();
+    if(outerSignal){if(outerSignal.aborted)throw new DOMException('Aborted','AbortError');outerSignal.addEventListener('abort',abortOuter,{once:true});}
+    const timer=setTimeout(()=>controller.abort(),timeoutMs);
+    try{
+      const response=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const buffer=await response.arrayBuffer();
+      if(!isValidPdfBytes(buffer))throw new Error('Получен HTML или повреждённый файл вместо PDF (%PDF- не найден)');
+      return buffer;
+    }finally{
+      clearTimeout(timer);
+      if(outerSignal)outerSignal.removeEventListener('abort',abortOuter);
+    }
+  }
+  async function loadChartPdfCascade(pdfUrl){
+    if(activePdfAbortController)activePdfAbortController.abort();
+    const master=new AbortController();activePdfAbortController=master;
+    const attempts=[{label:'Прямое подключение',url:pdfUrl,timeout:4500}];
+    // Bridge is deliberately omitted until its plugin advertises a real, tested PDF-proxy capability.
+    const workerBase=String(window.XPFT_AIP_PROXY_URL||localStorage.getItem('xpft_aip_proxy_url')||'').trim();
+    if(workerBase){
+      let workerUrl=null;
+      try{workerUrl=new URL(workerBase);}catch(e){}
+      if(workerUrl&&workerUrl.protocol==='https:'&&!workerUrl.username&&!workerUrl.password){
+        workerUrl.searchParams.set('url',pdfUrl);
+        attempts.push({label:'Cloudflare AIP Worker',url:workerUrl.toString(),timeout:14000});
+      }
+    }
+    const errors=[];
+    for(const step of attempts){
+      if(master.signal.aborted)throw new DOMException('Aborted','AbortError');
+      try{return {buffer:await fetchPdfBuffer(step.url,step.timeout,master.signal),transport:step.label};}
+      catch(error){
+        if(error&&error.name==='AbortError'&&master.signal.aborted)throw error;
+        errors.push(step.label+': '+(error&&error.message||'ошибка'));
+      }
+    }
+    const failure=new Error('Не удалось получить PDF ни одним доступным способом.');
+    failure.details=errors;failure.sourceUrl=pdfUrl;throw failure;
+  }
+  function originalPdfLink(url,label){
+    try{const parsed=new URL(url,location.href);if(!['https:','http:'].includes(parsed.protocol))return '';return '<p><a class="settingAction" href="'+esc(parsed.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label||'Открыть оригинал')+' ↗</a></p>';}catch(e){return '';}
+  }
   async function renderPdfDocument(url,externalPage=false){
     const root=$('xpftChartPdfViewer');if(!root)return;
     root.hidden=false;
     if(externalPage){
-      root.innerHTML='<div class="xpftPdfEmpty"><b>Это страница eAIP, а не PDF-файл.</b><p>Встроенный PDF.js не может отрисовать HTML-страницу AIP. Открой официальный документ в отдельной вкладке.</p><p><a class="settingAction" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Открыть официальный eAIP ↗</a></p></div>';
+      root.innerHTML='<div class="xpftPdfEmpty"><b>Это страница eAIP, а не PDF-файл.</b><p>Для встроенного просмотра нужен прямой PDF-документ.</p>'+originalPdfLink(url,'Открыть официальный eAIP')+'<p>Можно перетащить сюда скачанный PDF-файл.</p></div>';
       return;
     }
     root.innerHTML='<div class="xpftPdfEmpty">Загружаю PDF…</div>';
     try{
       const pdfjs=await loadPdfJs();
       let bytes=await chartCacheGet(url),doc;
+      if(bytes){
+        if(!isValidPdfBytes(bytes))bytes=null;
+      }
       if(bytes)doc=await pdfjs.getDocument({data:bytes}).promise;
       else{
-        const response=await fetch(url,{mode:'cors',credentials:'omit'});
-        if(!response.ok)throw new Error('HTTP '+response.status);
-        bytes=await response.arrayBuffer();doc=await pdfjs.getDocument({data:bytes}).promise;
+        const result=await loadChartPdfCascade(url);
+        bytes=result.buffer;doc=await pdfjs.getDocument({data:bytes}).promise;
         if(bytes.byteLength<45*1024*1024)await chartCachePut(url,bytes);
+        const meta=$('xpftSelectedChartMeta');if(meta)meta.textContent+=' · '+result.transport;
       }
       pdfDocument=doc;pdfPageNumber=1;pdfScale=1;pdfRotation=0;pdfDark=false;
       root.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
       await drawPdfPage();
     }catch(error){
-      root.innerHTML='<div class="xpftPdfEmpty xpftPdfError"><b>Не удалось загрузить PDF-чарт.</b><p>'+esc(error&&error.message||error)+'</p><p>Чаще всего официальный сервер блокирует запрос из браузера (CORS) или файл временно недоступен. Это не пустая карта: PDF не был получен, поэтому просмотрщик показывает причину.</p><p><a class="settingAction" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Открыть исходный PDF ↗</a></p></div>';
+      if(error&&error.name==='AbortError')return;
+      const details=error&&Array.isArray(error.details)?'<ul>'+error.details.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>':'';
+      root.innerHTML='<div class="xpftPdfEmpty xpftPdfError"><b>Не удалось загрузить PDF-чарт.</b><p>'+esc(error&&error.message||error)+'</p>'+details+originalPdfLink(url,'Открыть оригинал')+'<p>Скачай официальный PDF и перетащи его в эту область — он откроется во встроенном просмотрщике.</p></div>';
     }
   }
   async function drawPdfPage(){
@@ -445,18 +501,33 @@
     const input=$('xpftChartPdf'),viewer=$('xpftChartPdfViewer');
     if(!input||!viewer||input.dataset.xpftBound==='1')return;
     input.dataset.xpftBound='1';
-    input.addEventListener('change',()=>{
-      const file=input.files&&input.files[0];if(!file)return;
-      if(!/application\/pdf/i.test(file.type)&&!/\.pdf$/i.test(file.name))return;
+    const openFile=async(file)=>{
+      if(!file)return;
+      if(file.size>25*1024*1024){viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">Локальный PDF превышает лимит 25 МБ.</div>';return;}
+      if(!/application\/pdf/i.test(file.type)&&!/\.pdf$/i.test(file.name)){viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">Нужен файл PDF.</div>';return;}
+      const buffer=await file.arrayBuffer();
+      if(!isValidPdfBytes(buffer)){viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">Файл не прошёл проверку сигнатуры %PDF-.</div>';return;}
+      if(activePdfAbortController)activePdfAbortController.abort();
       if(localChartObjectUrl)URL.revokeObjectURL(localChartObjectUrl);
-      localChartObjectUrl=URL.createObjectURL(file);
-      viewer.hidden=false;renderPdfDocument(localChartObjectUrl);
+      const pdfjs=await loadPdfJs();
+      pdfDocument=await pdfjs.getDocument({data:buffer}).promise;
+      pdfPageNumber=1;pdfScale=1;pdfRotation=0;pdfDark=false;
+      viewer.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
+      viewer.hidden=false;await drawPdfPage();
       const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;
       const title=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),name=$('xpftChartPdfName');
       if(title)title.textContent=file.name;
       if(meta)meta.textContent='Локальный PDF · '+(file.size/1048576).toFixed(1)+' МБ';
       if(name)name.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' МБ';
       selectedChart=null;renderCharts();
+    };
+    input.addEventListener('change',()=>openFile(input.files&&input.files[0]).catch(error=>{viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">'+esc(error.message||error)+'</div>';}));
+    viewer.addEventListener('dragover',event=>{event.preventDefault();viewer.classList.add('xpftPdfDropActive');});
+    viewer.addEventListener('dragleave',event=>{if(!viewer.contains(event.relatedTarget))viewer.classList.remove('xpftPdfDropActive');});
+    viewer.addEventListener('drop',event=>{
+      event.preventDefault();viewer.classList.remove('xpftPdfDropActive');
+      const file=event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0];
+      openFile(file).catch(error=>{viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">'+esc(error.message||error)+'</div>';});
     });
   }
   function readPlan() { try{return JSON.parse(localStorage.getItem('xpft_simbrief_plan')||'null');}catch(e){return null;} }
