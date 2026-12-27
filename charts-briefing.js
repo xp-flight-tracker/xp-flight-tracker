@@ -280,7 +280,7 @@
   function selectAirport(a) {
     if(!a)return;
     selectedAirport=a;selectedChart=null;ensureAirportCharts(a);
-    const code=airportCode(a),area=$('xpftAirportChartArea'),heading=$('xpftAirportHeading'),note=$('xpftChartSourceNote'),viewer=$('xpftChartPdfViewer'),link=$('xpftChartOpenOriginal');
+    const code=airportCode(a),area=$('xpftAirportChartArea'),heading=$('xpftAirportHeading'),note=$('xpftChartSourceNote'),viewer=$('xpftChartPdfViewer');
     if(area)area.hidden=false;
     if(heading)heading.textContent=(a.name||code)+' · '+code;
     if(note)note.textContent=a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · действует с '+a.effective:'')+'. Перед использованием сверяй актуальность AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
