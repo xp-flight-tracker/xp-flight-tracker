@@ -165,19 +165,35 @@ export default {
     clearTimeout(timerGuard);
     if (result.error) return errorResponse(result.error[0], result.error[1]);
 
-    const startsAtZero = !range || /^bytes=0-/.test(range);
-    if (startsAtZero && !hasPdfMagic(result.bytes)) {
-      return errorResponse(415, 'Upstream payload does not start with %PDF-');
-    }
+    if (!hasPdfMagic(result.bytes)) return errorResponse(415, 'Upstream payload does not start with %PDF-');
     if (!result.bytes.length) return errorResponse(502, 'Empty PDF response');
 
+    let output = result.bytes;
+    let status = 200;
     const headers = new Headers(corsHeaders());
     headers.set('Content-Type', 'application/pdf');
-    headers.set('Content-Length', String(result.bytes.byteLength));
     headers.set('Cache-Control', 'public, max-age=3600');
     headers.set('Accept-Ranges', 'bytes');
-    const contentRange = response.headers.get('Content-Range');
-    if (contentRange) headers.set('Content-Range', contentRange);
-    return new Response(result.bytes, { status: response.status, headers });
+    if (range) {
+      const match = range.match(/^bytes=(\\d*)-(\\d*)$/);
+      const total = result.bytes.byteLength;
+      let start, end;
+      if (match[1] === '') {
+        const suffix = Number(match[2]);
+        if (!suffix) return errorResponse(416, 'Invalid suffix byte range');
+        start = Math.max(0, total - suffix); end = total - 1;
+      } else {
+        start = Number(match[1]); end = match[2] === '' ? total - 1 : Math.min(Number(match[2]), total - 1);
+      }
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= total || start > end) {
+        headers.set('Content-Range', 'bytes */' + total);
+        return new Response(null, { status: 416, headers });
+      }
+      output = result.bytes.slice(start, end + 1);
+      status = 206;
+      headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + total);
+    }
+    headers.set('Content-Length', String(output.byteLength));
+    return new Response(output, { status, headers });
   }
 };
