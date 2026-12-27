@@ -272,7 +272,7 @@
     const chart=(selectedAirport&&selectedAirport.charts||[]).find(c=>c.ref===ref);if(!chart)return;
     selectedChart=chart;
     const viewer=$('xpftChartPdfViewer'),head=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),link=$('xpftChartOpenOriginal');
-    if(viewer){viewer.hidden=false;viewer.src=chart.url;viewer.title='Схема: '+chart.title;const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;}
+    if(viewer){viewer.hidden=false;const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;renderPdfDocument(chart.url);}
     if(head)head.textContent=chart.title;
     if(meta)meta.textContent=chart.ref+' · '+(chart.externalPage?'страница официального eAIP':'PDF из официального источника')+'. Проверяй действующий AIRAC и NOTAM.';
     if(link){link.href=chart.url;link.hidden=false;textContentSafe(link,chart.externalPage?'Открыть страницу AIP ↗':'Открыть исходный PDF ↗');}
@@ -323,8 +323,17 @@
     const viewerFrame=document.createElement('div');viewerFrame.className='xpftViewerFrame';viewerFrame.hidden=true;
     if(viewerHead)viewerFrame.append(viewerHead);
     const viewerToolbar=document.createElement('div');viewerToolbar.className='xpftViewerToolbar';
+    const pageLabel=document.createElement('span');pageLabel.id='xpftPdfPageLabel';pageLabel.className='xpftPdfPageLabel';pageLabel.textContent='PDF · —';
+    const zoomOut=document.createElement('button');zoomOut.type='button';zoomOut.className='settingAction';zoomOut.textContent='−';zoomOut.title='Уменьшить';
+    const zoomIn=document.createElement('button');zoomIn.type='button';zoomIn.className='settingAction';zoomIn.textContent='+';zoomIn.title='Увеличить';
+    const rotate=document.createElement('button');rotate.type='button';rotate.className='settingAction';rotate.textContent='↻';rotate.title='Повернуть на 90°';
+    const dark=document.createElement('button');dark.type='button';dark.className='settingAction';dark.textContent='☾';dark.title='Ночной режим';
     const originalLink=document.createElement('a');originalLink.id='xpftChartOpenOriginal';originalLink.className='settingAction';originalLink.target='_blank';originalLink.rel='noopener noreferrer';originalLink.textContent='Открыть источник ↗';originalLink.hidden=true;
-    viewerToolbar.append(originalLink);
+    viewerToolbar.append(pageLabel,zoomOut,zoomIn,rotate,dark,originalLink);
+    zoomOut.addEventListener('click',()=>changePdfView({scale:-0.15}));
+    zoomIn.addEventListener('click',()=>changePdfView({scale:0.15}));
+    rotate.addEventListener('click',()=>changePdfView({rotation:90}));
+    dark.addEventListener('click',()=>changePdfView({dark:true}));
     viewerFrame.append(viewerToolbar);
     if(viewer)viewerFrame.append(viewer);
     const briefing=document.createElement('div');briefing.id='xpftApproachBrief';briefing.className='xpftApproachBrief';briefing.innerHTML='<div class="chartsEmpty">Выбери аэропорт, чтобы открыть схемы и подготовить брифинг.</div>';
@@ -341,6 +350,71 @@
     input.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);}} ,true);
     if(button){button.textContent='Найти';button.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);},true);}
   }
+  let pdfDocument=null,pdfPageNumber=1,pdfScale=1,pdfRotation=0,pdfDark=false,pdfRenderTask=null,pdfJsPromise=null;
+  function loadPdfJs(){
+    if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+    if(pdfJsPromise)return pdfJsPromise;
+    pdfJsPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';script.async=true;
+      script.onload=()=>{if(!window.pdfjsLib){reject(new Error('PDF.js не загрузился'));return;}window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';resolve(window.pdfjsLib);};
+      script.onerror=()=>reject(new Error('Не удалось загрузить PDF.js'));document.head.appendChild(script);
+    }).catch(error=>{pdfJsPromise=null;throw error;});
+    return pdfJsPromise;
+  }
+  function chartCacheDb(){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB){resolve(null);return;}
+      const req=indexedDB.open('xpft-chart-cache',1);
+      req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('pdfs'))req.result.createObjectStore('pdfs');};
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+  }
+  async function chartCacheGet(key){
+    try{const db=await chartCacheDb();if(!db)return null;return await new Promise(resolve=>{const r=db.transaction('pdfs','readonly').objectStore('pdfs').get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);});}catch(e){return null;}
+  }
+  async function chartCachePut(key,bytes){
+    try{const db=await chartCacheDb();if(!db)return;await new Promise(resolve=>{const tx=db.transaction('pdfs','readwrite');tx.objectStore('pdfs').put(bytes,key);tx.oncomplete=tx.onerror=()=>resolve();});}catch(e){}
+  }
+  async function renderPdfDocument(url){
+    const root=$('xpftChartPdfViewer');if(!root)return;
+    root.hidden=false;root.innerHTML='<div class="xpftPdfEmpty">Загружаю PDF…</div>';
+    try{
+      const pdfjs=await loadPdfJs();
+      let bytes=await chartCacheGet(url),doc;
+      if(bytes)doc=await pdfjs.getDocument({data:bytes}).promise;
+      else{
+        const response=await fetch(url,{mode:'cors',credentials:'omit'});
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        bytes=await response.arrayBuffer();doc=await pdfjs.getDocument({data:bytes}).promise;
+        if(bytes.byteLength<45*1024*1024)await chartCachePut(url,bytes);
+      }
+      pdfDocument=doc;pdfPageNumber=1;pdfScale=1;pdfRotation=0;pdfDark=false;
+      root.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
+      await drawPdfPage();
+    }catch(error){
+      root.innerHTML='<div class="xpftPdfEmpty"><b>Не удалось встроить PDF.</b><p>'+esc(error&&error.message||error)+'</p><p>Вероятная причина — источник не разрешает CORS. Файл не скачивается через сторонний сервер автоматически.</p></div>';
+    }
+  }
+  async function drawPdfPage(){
+    if(!pdfDocument)return;
+    const page=await pdfDocument.getPage(pdfPageNumber),viewport=page.getViewport({scale:pdfScale,rotation:pdfRotation});
+    const canvas=$('xpftPdfCanvas');if(!canvas)return;
+    const ratio=window.devicePixelRatio||1;canvas.width=Math.ceil(viewport.width*ratio);canvas.height=Math.ceil(viewport.height*ratio);
+    canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';
+    const context=canvas.getContext('2d');context.setTransform(ratio,0,0,ratio,0,0);
+    if(pdfRenderTask)try{pdfRenderTask.cancel();}catch(e){}
+    pdfRenderTask=page.render({canvasContext:context,viewport});
+    try{await pdfRenderTask.promise;}catch(e){if(e&&e.name!=='RenderingCancelledException')throw e;}
+    const label=$('xpftPdfPageLabel');if(label)label.textContent='PDF · '+pdfPageNumber+' / '+pdfDocument.numPages;
+    const root=$('xpftChartPdfViewer');if(root)root.classList.toggle('night',pdfDark);
+  }
+  function changePdfView(change){
+    if(!pdfDocument)return;
+    if(change.scale)pdfScale=Math.max(.45,Math.min(2.6,pdfScale+change.scale));
+    if(change.rotation)pdfRotation=(pdfRotation+change.rotation)%360;
+    if(change.dark!==undefined)pdfDark=!pdfDark;
+    drawPdfPage().catch(error=>console.warn('[XPFT charts] PDF render failed',error));
+  }
   let localChartObjectUrl=null;
   function bindLocalPdfUpload() {
     const input=$('xpftChartPdf'),viewer=$('xpftChartPdfViewer');
@@ -351,7 +425,7 @@
       if(!/application\/pdf/i.test(file.type)&&!/\.pdf$/i.test(file.name))return;
       if(localChartObjectUrl)URL.revokeObjectURL(localChartObjectUrl);
       localChartObjectUrl=URL.createObjectURL(file);
-      viewer.src=localChartObjectUrl;viewer.hidden=false;viewer.title=file.name;
+      viewer.hidden=false;renderPdfDocument(localChartObjectUrl);
       const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;
       const title=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),name=$('xpftChartPdfName');
       if(title)title.textContent=file.name;
