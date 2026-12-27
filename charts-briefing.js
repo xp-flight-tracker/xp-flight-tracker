@@ -271,14 +271,12 @@
   function openChart(ref) {
     const chart=(selectedAirport&&selectedAirport.charts||[]).find(c=>c.ref===ref);if(!chart)return;
     selectedChart=chart;
-    const viewer=$('xpftChartPdfViewer'),head=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),link=$('xpftChartOpenOriginal');
+    const viewer=$('xpftChartPdfViewer'),head=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta');
     if(viewer){viewer.hidden=false;const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;renderPdfDocument(chart.url,!!chart.externalPage);}
     if(head)head.textContent=chart.title;
     if(meta)meta.textContent=chart.ref+' · '+(chart.externalPage?'страница официального eAIP':'PDF из официального источника')+'. Проверяй действующий AIRAC и NOTAM.';
-    if(link){link.href=chart.url;link.hidden=false;textContentSafe(link,chart.externalPage?'Открыть страницу AIP ↗':'Открыть исходный PDF ↗');}
     renderCharts();
   }
-  function textContentSafe(node,value){node.textContent=value;}
   function selectAirport(a) {
     if(!a)return;
     selectedAirport=a;selectedChart=null;ensureAirportCharts(a);
@@ -328,8 +326,7 @@
     const zoomIn=document.createElement('button');zoomIn.type='button';zoomIn.className='settingAction';zoomIn.textContent='+';zoomIn.title='Увеличить';
     const rotate=document.createElement('button');rotate.type='button';rotate.className='settingAction';rotate.textContent='↻';rotate.title='Повернуть на 90°';
     const dark=document.createElement('button');dark.type='button';dark.className='settingAction';dark.textContent='☾';dark.title='Ночной режим';
-    const originalLink=document.createElement('a');originalLink.id='xpftChartOpenOriginal';originalLink.className='settingAction';originalLink.target='_blank';originalLink.rel='noopener noreferrer';originalLink.textContent='Открыть источник ↗';originalLink.hidden=true;
-    viewerToolbar.append(pageLabel,zoomOut,zoomIn,rotate,dark,originalLink);
+    viewerToolbar.append(pageLabel,zoomOut,zoomIn,rotate,dark);
     zoomOut.addEventListener('click',()=>changePdfView({scale:-0.15}));
     zoomIn.addEventListener('click',()=>changePdfView({scale:0.15}));
     rotate.addEventListener('click',()=>changePdfView({rotation:90}));
