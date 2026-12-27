@@ -52,6 +52,18 @@
     URMM:['минеральные воды','минводы'],URML:['махачкала','уйташ'],EFHK:['хельсинки','вантаа'],KJFK:['нью-йорк','нью йорк','кеннеди'],KLAX:['лос-анджелес'],
     EGLL:['лондон хитроу','хитроу'],LFPG:['париж шарль де голль','шарль де голль'],EDDF:['франкфурт'],OMDB:['дубай','дубай интернешнл'],VTSP:['пхукет']
   };
+  // Offline safety net: exact ICAO lookup remains usable if external CSV feeds are blocked.
+  const AIRPORT_FALLBACKS = [
+    ['UUEE','Шереметьево','Москва','RU'],['UUDD','Домодедово','Москва','RU'],['UUWW','Внуково','Москва','RU'],
+    ['ULLI','Пулково','Санкт-Петербург','RU'],['USSS','Кольцово','Екатеринбург','RU'],['UNNT','Толмачёво','Новосибирск','RU'],
+    ['USTR','Рощино','Тюмень','RU'],['USPP','Большое Савино','Пермь','RU'],['UWUU','Уфа','Уфа','RU'],
+    ['USCC','Баландино','Челябинск','RU'],['UHWW','Владивосток','Владивосток','RU'],['URSS','Сочи','Сочи','RU'],
+    ['EFHK','Helsinki-Vantaa','Хельсинки','FI'],['KJFK','John F. Kennedy International','New York','US'],
+    ['KLAX','Los Angeles International','Los Angeles','US'],['EGLL','Heathrow','London','GB'],
+    ['LFPG','Charles de Gaulle','Paris','FR'],['EDDF','Frankfurt Airport','Frankfurt','DE'],
+    ['OMDB','Dubai International','Dubai','AE'],['VTSP','Phuket International','Phuket','TH'],
+    ['RJTT','Tokyo Haneda','Tokyo','JP'],['YSSY','Sydney Kingsford Smith','Sydney','AU']
+  ].map(([icao,name,city,country])=>({icao,icaoCode:icao,ident:icao,name,city,country,countryName:COUNTRY_NAMES[country]||country,type:'large_airport',names:[name.toLowerCase(),city.toLowerCase()],charts:[],catalog:true,offlineFallback:true}));
   let airportIndex = null;
   let airportIndexPromise = null;
   let runwayIndex = null;
@@ -61,6 +73,7 @@
   let selectedWeather = null;
   let weatherTimer = null;
   let searchTimer = null;
+  let searchRequestId = 0;
   let routeRefreshTimer = null;
   let selectedChart = null;
   let chartFilter = 'all';
@@ -101,10 +114,13 @@
     const input=$('xpftAirportSearch'), results=$('xpftAirportResults'), chartArea=$('xpftAirportChartArea');
     const q=String(query == null ? (input && input.value || '') : query).trim().toLowerCase();
     if(!results)return;
-    if(q.length<2){results.innerHTML='<div class="chartsEmpty">Введи минимум 2 символа: ICAO, IATA, название, город или код страны.</div>';return;}
-    results.innerHTML='<div class="chartsEmpty">Ищу по мировому каталогу аэропортов…</div>';
+    const requestId=++searchRequestId;
+    if(q.length<2){results.innerHTML='<div class="chartsEmpty">Введи минимум 2 символа: ICAO или название аэропорта.</div>';return;}
+    results.innerHTML='<div class="chartsEmpty">Ищу аэропорт…</div>';
     try {
-      const [globalRows,localRows]=await Promise.all([loadAirportIndex(),loadStaticChartsIndex()]);
+      const [globalRows,localRows]=await Promise.all([loadAirportIndex().catch(error=>{console.warn('[XPFT charts] online airport index unavailable; using offline fallback',error);return AIRPORT_FALLBACKS;}),loadStaticChartsIndex()]);
+      if(requestId!==searchRequestId)return;
+      const usingFallback=globalRows===AIRPORT_FALLBACKS;
       const rows=[...localRows,...globalRows.filter(g=>!localRows.some(a=>String(a.icao||'').toUpperCase()===String(g.icao||'').toUpperCase()))];
       rows.forEach(a=>{const code=airportCode(a);if(AIRPORT_ALIASES[code])a.names=[...(Array.isArray(a.names)?a.names:[]),...AIRPORT_ALIASES[code]];if(!a.countryName)a.countryName=COUNTRY_NAMES[a.country]||a.country;});
       const exact=rows.filter(a=>[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode].some(x=>String(x||'').toLowerCase()===q));
@@ -118,7 +134,7 @@
           const code=airportCode(a)||a.ident||'Без ICAO';
           const place=[a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(' · ');
           return '<button type="button" class="chartsItem xpftAirportResult" data-xpft-airport-index="'+i+'"><span><b>'+esc(code)+' · '+esc(a.name)+'</b><small>'+esc(place)+' · '+esc(TYPE_NAMES[a.type]||a.type||'Аэродром')+'</small></span><span class="xpftResultTag">'+(a.charts&&a.charts.length?esc(a.charts.length+' схем'):'Каталог')+'</span></button>';
-        }).join('')+'<div class="xpftSearchCount">Найдено: '+ordered.length.toLocaleString('ru-RU')+' · показано: '+found.length+' · источник: OurAirports</div>'+(ordered.length>shown?'<button type="button" class="settingAction xpftShowMoreAirports">Показать ещё 50</button>':'');
+        }).join('')+'<div class="xpftSearchCount">Найдено: '+ordered.length.toLocaleString('ru-RU')+' · показано: '+found.length++(usingFallback?' · резервный каталог':' · источник: OurAirports')+'</div>'+(ordered.length>shown?'<button type="button" class="settingAction xpftShowMoreAirports">Показать ещё 50</button>':'');
         results.querySelectorAll('[data-xpft-airport-index]').forEach((button)=>button.addEventListener('click',()=>selectAirport(found[Number(button.dataset.xpftAirportIndex)])));
         const more=results.querySelector('.xpftShowMoreAirports');
         if(more)more.addEventListener('click',()=>{shown+=50;renderResults();});
@@ -126,7 +142,7 @@
       renderResults();
       if(forceSelect && (exact.length===1||ordered.length===1)) selectAirport(exact[0]||ordered[0]);
     } catch(error) {
-      results.innerHTML='<div class="chartsEmpty">Не удалось загрузить мировой каталог. Проверь интернет и повтори поиск. ('+esc(error.message||error)+')</div>';
+      if(requestId===searchRequestId)results.innerHTML='<div class="chartsEmpty">Поиск временно недоступен. Попробуй ещё раз через несколько секунд. ('+esc(error.message||error)+')</div>';
     }
   }
   function getStore(key, fallback) { try { const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback; } catch(e){return fallback;} }
@@ -346,7 +362,7 @@
     const input=$('xpftAirportSearch'),button=$('xpftAirportSearchBtn');if(!input||input.dataset.xpftEnhanced==='1')return;
     input.dataset.xpftEnhanced='1';
     input.placeholder='ICAO · IATA · город · аэропорт · код страны';
-    input.addEventListener('input',()=>{clearTimeout(searchTimer);const q=input.value.trim();if(q.length<2)return;searchTimer=setTimeout(()=>searchAirports(q,false),380);});
+    input.addEventListener('input',()=>{clearTimeout(searchTimer);const q=input.value.trim();if(q.length<2){searchAirports(q,false);return;}searchTimer=setTimeout(()=>searchAirports(q,false),260);});
     input.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();event.stopImmediatePropagation();clearTimeout(searchTimer);searchAirports(input.value,true);}} ,true);
     if(button){button.textContent='Найти';button.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();clearTimeout(searchTimer);searchAirports(input.value,true);},true);}
   }
