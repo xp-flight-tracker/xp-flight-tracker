@@ -2007,8 +2007,12 @@ function xpftFinalizeLocal(f,endedAt,landing){
 }
 function directRecorderSample(s){
   const now=Date.now();
-  const sample={t:now,lat:s.lat,lon:s.lon,alt:s.alt,gs:s.gs,vs:s.vs,rawVs:s.rawVs,g:s.g,pitch:s.pitch,roll:s.roll,on_ground:!!s.on_ground};
+  const sourceId=s.xpft_web_api?'webapi_8086':'bridge_49092';
+  const analysisId=window.XPFTLandingAnalysis?window.XPFTLandingAnalysis.ingest(s,sourceId):null;
+  const groundKnown=typeof s.on_ground==='boolean';
+  const sample={t:now,lat:s.lat,lon:s.lon,alt:s.alt,gs:s.gs,vs:s.vs,rawVs:s.rawVs,g:s.g,pitch:s.pitch,roll:s.roll,on_ground:groundKnown?s.on_ground:null};
   directSamples.push(sample);directSamples=directSamples.filter(x=>now-x.t<=12000);
+  if(!groundKnown)return;
   if(directFirstSample){
     directFirstSample=false;
     if(directFlight&&s.on_ground){
@@ -2058,7 +2062,7 @@ function directRecorderSample(s){
         const ref=lastAir||touch;
         const trace=directSamples.filter(x=>x.t>=contactTime-4500&&x.t<=contactTime+1000)
           .map(x=>[(x.t-contactTime)/1000,Number.isFinite(x.rawVs)?x.rawVs:x.vs,x.g]).filter(p=>p.every(Number.isFinite)).slice(-40);
-        const landing={t:contactTime/1000,lat:touch.lat,lon:touch.lon,vs:Number.isFinite(vsValue)?vsValue:null,g:Number.isFinite(peakG)?peakG:null,
+        const landing={analysisId:analysisId||null,t:contactTime/1000,lat:touch.lat,lon:touch.lon,vs:Number.isFinite(vsValue)?vsValue:null,g:Number.isFinite(peakG)?peakG:null,
           gs:Number.isFinite(Number(ref.gs))?Number(ref.gs):null,pitch:Number(ref.pitch)||0,roll:Number(ref.roll)||0,airport:xpftNearestApt(touch.lat,touch.lon,5),
           bounces:0,trace,score:null,direct:true,vsSource:vsVals.length?'raw-local-vertical-velocity':'unavailable',gSource:gValues.length?'sampled-peak-around-contact':'unavailable'};
         if(pl){
@@ -2079,6 +2083,7 @@ function directRecorderSample(s){
         }
         landing.score=xpftLandingScore(landing).score;
         fl.landings.push(landing);directLastLanding=landing;directLastLandTs=Date.now();
+        if(landing.analysisId)xpftAttachLandingProfile(landing,landing.analysisId,fl.id);
         if(directTouchMarker)map.removeLayer(directTouchMarker);
         const gr=xpftLandingScore(landing);
         const vsText=Number.isFinite(landing.vs)?`${U.vs(landing.vs)} ${U.vsU()}`:'—';
@@ -2132,7 +2137,7 @@ async function getXPlaneWebApiData() {
   const base = 'http://127.0.0.1:8086/api/v3';
   const names = [
     'sim/flightmodel/position/latitude','sim/flightmodel/position/longitude',
-    'sim/flightmodel/position/elevation','sim/flightmodel/position/groundspeed',
+    'sim/flightmodel/position/elevation','sim/flightmodel/position/y_agl','sim/flightmodel/position/groundspeed',
     'sim/flightmodel/position/psi','sim/flightmodel/position/theta','sim/flightmodel/position/phi',
     'sim/cockpit2/gauges/indicators/airspeed_kts_pilot','sim/flightmodel/position/vh_ind',
     'sim/flightmodel/position/vh_ind_fpm','sim/flightmodel/position/local_vy',
@@ -2158,6 +2163,7 @@ async function getXPlaneWebApiData() {
   const lat=v('sim/flightmodel/position/latitude',NaN), lon=v('sim/flightmodel/position/longitude',NaN);
   if(!Number.isFinite(lat)||!Number.isFinite(lon)) throw new Error('No position data from X-Plane');
   const altM=v('sim/flightmodel/position/elevation');
+  const aglM=v('sim/flightmodel/position/y_agl');
   const gsMps=v('sim/flightmodel/position/groundspeed');
   const hdg=v('sim/flightmodel/position/psi');
   const vsPilot=v('sim/cockpit2/gauges/indicators/vertical_speed_fpm_pilot',NaN);
@@ -2167,11 +2173,12 @@ async function getXPlaneWebApiData() {
   // Pilot VSI can be heavily damped. Keep direct raw velocity data for touchdown analysis.
   const vsFpm=Number.isFinite(vsWorldFpm)?vsWorldFpm:(Number.isFinite(localVy)?localVy*196.850394:(Number.isFinite(vsWorld)?vsWorld*196.850394:vsPilot));
   const iasKnots=v('sim/cockpit2/gauges/indicators/airspeed_kts_pilot');
-  const onGround=Boolean(v('sim/flightmodel/failures/onground_any'));
+  const onGroundRaw=v('sim/flightmodel/failures/onground_any',NaN);
+  const onGround=Number.isFinite(onGroundRaw)?Boolean(onGroundRaw):null;
   const gNormal=v('sim/flightmodel/forces/g_nrml',NaN);
   const pitchDeg=Math.round(v('sim/flightmodel/position/theta',0)*10)/10, rollDeg=Math.round(v('sim/flightmodel/position/phi',0)*10)/10, fuelKg=Math.round(v('sim/flightmodel/weight/m_fuel_total',0)||0);
   const replay=Boolean(v('sim/time/is_in_replay',0)); const paused=Boolean(v('sim/time/paused',0));
-  return {connected:true,paused,replay,lat,lon,alt:altM*3.28084,gs:gsMps*1.943844,ias:iasKnots||gsMps*1.943844,vs:vsFpm,rawVs:Number.isFinite(localVy)?localVy*196.850394:(Number.isFinite(vsWorldFpm)?vsWorldFpm:vsWorld*196.850394),hdg:((hdg%360)+360)%360,psi:((hdg%360)+360)%360,fuel:fuelKg,g:gNormal,pitch:pitchDeg,roll:rollDeg,phase:onGround?'GROUND':'AIR',on_ground:onGround,aircraft:{},nearest:null,airports_loaded:false,flight:directFlight,last_landing:directLastLanding,plan:null,xpft_web_api:true};
+  return {connected:true,paused,replay,lat,lon,alt:altM*3.28084,agl:Number.isFinite(aglM)?aglM*3.28084:null,gs:gsMps*1.943844,ias:Number.isFinite(iasKnots)?iasKnots:null,vs:vsFpm,rawVs:Number.isFinite(localVy)?localVy*196.850394:(Number.isFinite(vsWorldFpm)?vsWorldFpm:vsWorld*196.850394),hdg:((hdg%360)+360)%360,psi:((hdg%360)+360)%360,fuel:fuelKg,g:gNormal,pitch:pitchDeg,roll:rollDeg,phase:onGround?'GROUND':'AIR',on_ground:onGround,aircraft:{},nearest:null,airports_loaded:false,flight:directFlight,last_landing:directLastLanding,plan:null,xpft_web_api:true};
 }
 
 // ------- XPFT Bridge plugin (127.0.0.1:49092): live position + exact touchdown
@@ -2182,7 +2189,17 @@ async function xpftBridgeFetch(path,ms){
   try{const r=await fetch(XPFT_BRIDGE+path,{cache:'no-store',signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}
   finally{clearTimeout(tm);}
 }
-async function getPluginData(){
+async function xpftAttachLandingProfile(landing,analysisId,flightId){
+  if(!landing||!analysisId||!window.XPFTLandingAnalysis)return;
+  landing.analysisId=analysisId;
+  window.XPFTLandingAnalysis.onProfileReady(analysisId,profile=>{
+    landing.profile=profile;
+    try{localStorage.setItem('skylog_direct_last_landing',JSON.stringify(landing));}catch(e){}
+    try{const a=xpftLocalFlights();const f=a.find(x=>x.id===flightId);if(f){const l=(f.landings||[]).find(x=>x.analysisId===analysisId)||(f.landings||[]).slice(-1)[0];if(l)l.profile=profile;xpftSaveLocalFlight(f);}}catch(e){}
+    const cv=document.getElementById('fdAnalysis_'+analysisId);if(cv)window.XPFTLandingAnalysis.renderChart(cv,profile);
+  });
+}
+function getPluginData(){
   if(Date.now()<window.__plugFailUntil) throw new Error('bridge backoff');
   let t;
   try{t=await xpftBridgeFetch('/telemetry');}catch(e){window.__plugOk=false;window.__plugFailUntil=Date.now()+3000;throw e;}
@@ -2194,10 +2211,10 @@ async function getPluginData(){
   const vsValue=finiteTelemetry(t.vertical_speed_fpm),rawVsValue=finiteTelemetry(t.raw_vs_fpm);
   const rawVs=Number.isFinite(rawVsValue)?rawVsValue:vsValue;
   const vs=Number.isFinite(vsValue)?vsValue:rawVs;
-  return {connected:true,paused:!!t.paused,replay:!!(t.replay||t.is_replay||t.in_replay),lat:Number(t.lat),lon:Number(t.lon),alt:Number(t.altitude_ft)||0,gs:Number(t.ground_speed_kt)||0,
-    ias:Number(t.ias_kt)||Number(t.ground_speed_kt)||0,vs,rawVs,hdg,psi:hdg,
+  return {connected:true,paused:!!t.paused,replay:!!(t.replay||t.is_replay||t.in_replay),lat:Number(t.lat),lon:Number(t.lon),alt:Number(t.altitude_ft)||0,agl:null,gs:Number(t.ground_speed_kt)||0,
+    ias:finiteTelemetry(t.ias_kt),vs,rawVs,hdg,psi:hdg,
     fuel:Number(t.fuel_kg)||0,g:Number(t.g),pitch:Number(t.pitch_deg)||0,roll:Number(t.roll_deg)||0,
-    phase:t.on_ground?'GROUND':'AIR',on_ground:!!t.on_ground,aircraft:{icao:a.icao||'',tail:a.tail||'',name:a.name||''},
+    phase:t.on_ground===true?'GROUND':'AIR',on_ground:typeof t.on_ground==='boolean'?t.on_ground:null,aircraft:{icao:a.icao||'',tail:a.tail||'',name:a.name||''},
     nearest:null,airports_loaded:false,flight:directFlight,last_landing:directLastLanding,plan:null,xpft_bridge:true};
 }
 async function pollOnce() {
@@ -2206,7 +2223,12 @@ async function pollOnce() {
     const withTrack = lastState && lastState.flight && lastState.flight.track_len !== lastTrackLen;
     const r = await fetch('/api/state' + (withTrack ? '?track=1' : ''), { cache: 'no-store' });
     if (!r.ok) throw new Error('XPFT API unavailable');
-    const s = await r.json(); lastState=s; render(s); return;
+    const s = await r.json();
+    const apiId=window.XPFTLandingAnalysis?window.XPFTLandingAnalysis.ingest(s,'api_state'):null;
+    if(apiId)window.__xpftApiPendingAnalysisId=apiId;
+    const pendingId=window.__xpftApiPendingAnalysisId;
+    if(pendingId&&s.last_landing&&!s.last_landing.analysisId){const t=Number(s.last_landing.t||s.last_landing.timestamp||0)*1000;if(!t||Math.abs(Date.now()-t)<20000){xpftAttachLandingProfile(s.last_landing,pendingId,s.flight&&s.flight.id);window.__xpftApiPendingAnalysisId=null;}}
+    lastState=s; render(s); return;
   } catch(apiError) {}
   try {
     const s=await getPluginData(); if(!s.replay){recordDirectPosition(s.lat,s.lon); directRecorderSample(s);} s.flight=directFlight; s.last_landing=directLastLanding; lastState=s; render(s);
@@ -2226,7 +2248,7 @@ async function pollOnce() {
     const r=await fetch('http://127.0.0.1:18881/telemetry',{cache:'no-store'});
     if(!r.ok) throw new Error('Legacy Bridge unavailable');
     const t=await r.json(); if(!t.connected||!t.ready) throw new Error('No simulator telemetry');
-    const s={connected:true,paused:false,lat:t.lat,lon:t.lon,alt:Number(t.altitude_m||0)*3.28084,gs:Number(t.ground_speed_mps||0)*1.943844,ias:Number(t.ground_speed_mps||0)*1.943844,vs:Number(t.vertical_speed_fpm||0),hdg:Number(t.heading_deg||0),psi:Number(t.heading_deg||0),fuel:0,g:NaN,pitch:0,roll:0,phase:t.engine_running?'SIM LIVE':'READY',on_ground:Number(t.altitude_m||0)<3,aircraft:{},nearest:null,airports_loaded:false,flight:null,last_landing:null,plan:null,xpft_bridge:true};
+    const s={connected:true,paused:false,lat:t.lat,lon:t.lon,alt:Number(t.altitude_m||0)*3.28084,agl:null,gs:Number(t.ground_speed_mps||0)*1.943844,ias:null,vs:Number(t.vertical_speed_fpm||0),hdg:Number(t.heading_deg||0),psi:Number(t.heading_deg||0),fuel:0,g:NaN,pitch:0,roll:0,phase:t.engine_running?'SIM LIVE':'READY',on_ground:null,aircraft:{},nearest:null,airports_loaded:false,flight:null,last_landing:null,plan:null,xpft_bridge:true};
     lastState=s; render(s); $('status').textContent='подключён через XPFT Bridge'; $('hudStatusText').textContent='XPFT BRIDGE LIVE'; $('hudAcftInfo').textContent='Native X-Plane telemetry'; $('hudAcftName').textContent='X-Plane 12 connected';
   } catch(e) {
     $('dot').classList.remove('on'); $('status').textContent=''; $('hudStatusText').textContent='WAITING FOR SIM'; $('hudStatusDot').style.background='#ffb84d'; $('hudAcftInfo').textContent='Waiting for simulator telemetry'; $('hudAcftName').textContent='Aircraft not detected';
@@ -2735,12 +2757,12 @@ function renderFlightPanel(f){
       ${f.direct_nm?`<div><small>По прямой</small><b>${U.dist(f.direct_nm)} ${U.distU()}</b></div>`:''}
     </div>
     ${xpftPlanHtml(f)}
-    ${lands.length?lands.map((l,i)=>`<div class="fdSec">Посадка${lands.length>1?' '+(i+1):''}</div>${landingHtml(l,'fdLd'+i)}`).join(''):'<div class="fdSec">Посадка</div><div class="hint">Данные о посадке не записаны.</div>'}
+    ${lands.length?lands.map((l,i)=>`<div class="fdSec">Посадка${lands.length>1?' '+(i+1):''}</div>${landingHtml(l,'fdLd'+i)}${l.profile?`<div class="fdSec">Профиль посадки · AGL / VS</div><canvas id="fdAnalysis_${esc(l.analysisId||('legacy_'+i))}" style="width:100%;height:190px;display:block"></canvas>`:''}`).join(''):'<div class="fdSec">Посадка</div><div class="hint">Данные о посадке не записаны.</div>'}
     ${hasAlt?'<div class="fdSec">Профиль полёта</div><canvas id="fdProfile" style="width:100%;height:130px;display:block"></canvas><div class="legend"><span><i style="background:#4cc9f0"></i>высота</span><span><i style="background:#ffb84d"></i>скорость</span></div>':''}`;
   p.style.display='block';
   $('fdBack').onclick=()=>activateScreen('log');
   $('fdShare').onclick=()=>xpftOpenShare(f);$('fdClose').onclick=()=>{clearHist();loadFlights();};
-  lands.forEach((l,i)=>drawLanding($('fdLd'+i),l.trace));
+  lands.forEach((l,i)=>{drawLanding($('fdLd'+i),l.trace);if(l.profile&&window.XPFTLandingAnalysis)window.XPFTLandingAnalysis.renderChart($('fdAnalysis_'+(l.analysisId||('legacy_'+i))),l.profile);});
   if(hasAlt)drawProfile($('fdProfile'),f.track);
   try{xpftDrawPlanOnMap(f);}catch(e){}
 }
@@ -2786,9 +2808,9 @@ function xpftReportBuild(flight){
  const seconds=Number(f.airborne_s||f.duration_s||0), nm=Number(f.dist_nm||0);
  const hasLandingVs=!!land&&land.vs!==null&&land.vs!==undefined&&land.vs!==''&&Number.isFinite(Number(land.vs));
  const fields=[['Route',`${f.dep?.icao||simbriefPlan?.dep||'—'} → ${f.arr?.icao||simbriefPlan?.arr||'—'}`],['Aircraft',f.aircraft?.name||f.aircraft||$('acft')?.textContent||'—'],['Flight time',typeof fmtDur==='function'?fmtDur(seconds):`${Math.floor(seconds/60)} min`],['Distance',`${nm.toFixed(1)} NM`],['Maximum altitude',`${Math.round(Number(f.max_alt||0))} ft`],['Max speed',`${Math.round(Number(f.max_gs||0))} kt`],['Touchdown vertical speed',hasLandingVs?`${Math.round(Number(land.vs))} ${U.vsU()}`:'Нет достоверного замера'],['Landing G',land&&land.g!==null&&land.g!==undefined&&land.g!==''&&Number.isFinite(Number(land.g))?`${Number(land.g).toFixed(2)} G`:'—'],['Landing quality',land?(land.score||'Landing recorded'):'No landing data']];
- return {created:Date.now(),fields};
+ return {created:Date.now(),fields,profile:land&&land.profile?land.profile:null};
 }
-function xpftShowReport(report){xpftReportCurrent=report;$('xpftReportMeta').textContent=new Date(report.created).toLocaleString();$('xpftReportData').innerHTML='<div class="tiles">'+report.fields.map(([label,value])=>`<div class="tile"><small>${label}</small><b>${value}</b></div>`).join('')+'</div>'; $('xpftReport').style.display='flex';}
+function xpftShowReport(report){xpftReportCurrent=report;$('xpftReportMeta').textContent=new Date(report.created).toLocaleString();$('xpftReportData').innerHTML='<div class="tiles">'+report.fields.map(([label,value])=>`<div class="tile"><small>${label}</small><b>${value}</b></div>`).join('')+'</div>'+(report.profile?'<div class="fdSec">Профиль посадки · AGL / VS</div><canvas id="xpftReportAnalysis" style="width:100%;height:190px;display:block"></canvas>':''); $('xpftReport').style.display='flex';if(report.profile&&window.XPFTLandingAnalysis)requestAnimationFrame(()=>window.XPFTLandingAnalysis.renderChart($('xpftReportAnalysis'),report.profile));}
 $('xpftCloseReport').onclick=()=>{$('xpftReport').style.display='none';};
 $('xpftSaveReport').onclick=()=>{try{const history=JSON.parse(localStorage.getItem('xpft_reports')||'[]');history.unshift(xpftReportCurrent);localStorage.setItem('xpft_reports',JSON.stringify(history.slice(0,100)));$('xpftReportMeta').textContent='Report saved locally in this browser';}catch(e){$('xpftReportMeta').textContent='Unable to save report locally';}};
 $('endFlightBtn').onclick=async()=>{
@@ -5425,5 +5447,6 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 </style>
 
 <style id="xpft-mobile-primary-nav-v3">@media(max-width:800px){#side nav{justify-content:space-between!important;gap:3px!important;overflow:visible!important;padding:5px 6px!important}#side nav button.xpft-mobile-primary{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;height:44px!important;min-height:44px!important;flex-direction:column!important;gap:2px!important;padding:2px 0!important;font-size:9px!important;line-height:1.05!important;white-space:nowrap!important;color:var(--muted)!important}#side nav button.xpft-mobile-primary::before{flex:0 0 20px!important;width:22px!important;height:20px!important;font-size:17px!important;color:var(--accent)!important}#side nav button.xpft-mobile-primary.active{color:var(--text)!important;background:rgba(76,201,240,.12)!important}#side nav button.xpft-mobile-hidden{display:none!important}#xpftMobileMoreButton{display:flex!important;flex:1 1 0!important;min-width:0!important;height:44px!important;min-height:44px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:2px!important;background:transparent!important;color:var(--muted)!important;border:0!important;font-size:9px!important}#xpftMobileMoreButton:before{content:'☷';font-size:20px;color:var(--accent)}#xpftMobileMorePanel{display:none;position:fixed;z-index:5000;left:10px;right:10px;top:64px;bottom:calc(64px + env(safe-area-inset-bottom));overflow:auto;padding:14px;border:1px solid #2b4562;border-radius:17px;background:#091322;box-shadow:0 18px 55px #0009;color:var(--text)}#xpftMobileMorePanel.open{display:block}#xpftMobileMorePanel h3{margin:8px 2px;color:#75dafa;font-size:10px;letter-spacing:1px;text-transform:uppercase}#xpftMobileMorePanel .items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:14px}#xpftMobileMorePanel button{min-height:48px;padding:9px;border:1px solid #29405c;border-radius:10px;background:#12243a;color:#dcecff;text-align:left;font-size:12px}#xpftMobileMoreBackdrop{display:none;position:fixed;z-index:4999;inset:56px 0 0;background:#0006}#xpftMobileMoreBackdrop.open{display:block}}@media(min-width:801px){#xpftMobileMoreButton,#xpftMobileMorePanel,#xpftMobileMoreBackdrop{display:none!important}}</style><script id="xpft-mobile-primary-nav-controller-v3">(function(){var side=document.getElementById('side'),nav=side&&side.querySelector('nav');if(!nav||document.getElementById('xpftMobileMoreButton'))return;var primary=['map','fleet','charts','flightboard','weather','log'];var labels={map:'Карта',fleet:'Ангар',charts:'Чарты',flightboard:'Табло рейсов',weather:'Центр брифинга',log:'Журнал полётов',dashboard:'Главная',simbrief:'SimBrief',live:'Текущий полёт',xp:'XP Карьера',profile:'Pilot Center',settings:'Настройки',navdata:'Navdata Center'};var groups=[['Планирование и навигация',['simbrief','live','navdata']],['Пилот',['dashboard','xp','profile']],['Система',['settings']]];var all=[].slice.call(nav.querySelectorAll('button[data-tab]'));all.forEach(function(b){var k=b.dataset.tab;b.classList.toggle('xpft-mobile-primary',primary.includes(k));b.classList.toggle('xpft-mobile-hidden',!primary.includes(k));if(labels[k])b.setAttribute('aria-label',labels[k]);});var more=document.createElement('button');more.type='button';more.id='xpftMobileMoreButton';more.textContent='Ещё';nav.appendChild(more);var back=document.createElement('div');back.id='xpftMobileMoreBackdrop';var panel=document.createElement('div');panel.id='xpftMobileMorePanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Остальные разделы');groups.forEach(function(g){var h=document.createElement('h3');h.textContent=g[0];panel.appendChild(h);var grid=document.createElement('div');grid.className='items';g[1].forEach(function(k){var b=document.createElement('button');b.type='button';b.dataset.tab=k;b.textContent=labels[k]||k;b.onclick=function(){if(window.xpftSafeNavigate)window.xpftSafeNavigate(k);else{var old=nav.querySelector('button[data-tab="'+k+'"]');if(old)old.click();}close();};grid.appendChild(b);});panel.appendChild(grid);});document.body.append(back,panel);function open(){panel.classList.add('open');back.classList.add('open');more.setAttribute('aria-expanded','true')}function close(){panel.classList.remove('open');back.classList.remove('open');more.setAttribute('aria-expanded','false')}more.onclick=function(){panel.classList.contains('open')?close():open()};back.onclick=close;document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});window.addEventListener('resize',function(){if(innerWidth>800)close()});})();</script>
+<script src="landing-analysis.js"></script>
 </body>
 </html>
