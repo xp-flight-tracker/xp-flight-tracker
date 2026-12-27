@@ -33,7 +33,7 @@ jobs:
           done
           cat /tmp/xpft-http.log
           exit 1
-      - name: Verify charts search and provider links (local build)
+      - name: Verify single-controller charts search and PDF.js viewer (local build)
         run: python tests/charts-smoke.py
       - name: Wait for GitHub Pages to publish the charts bundle
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
