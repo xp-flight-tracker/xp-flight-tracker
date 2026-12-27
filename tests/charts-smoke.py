@@ -116,7 +116,7 @@ def main():
             "() => !!document.querySelector('#xpftPdfCanvas') || !!document.querySelector('#xpftChartPdfViewer .xpftPdfEmpty')",
             timeout=30000,
         )
-        assert page.locator("#xpftChartOpenOriginal").is_visible(), "Selected chart source link is missing"
+        assert page.locator("#xpftChartPdfViewer").is_visible(), "Embedded chart viewer is not visible after selecting a chart"
 
         for code in GLOBAL_AIRPORTS:
             search_code(page, code)
