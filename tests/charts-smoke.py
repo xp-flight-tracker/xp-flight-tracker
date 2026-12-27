@@ -31,12 +31,13 @@ def main():
         layout = page.evaluate("""() => ({
             sidebar: Math.round(document.querySelector("#side").getBoundingClientRect().width),
             groups: [...document.querySelectorAll("#side .navSection summary")].every(el => getComputedStyle(el).display !== "none"),
-            viewerHidden: document.querySelector("#xpftChartPdfViewer")?.hidden === true,
-            viewerDisplay: getComputedStyle(document.querySelector("#xpftChartPdfViewer")).display
+            viewerExists: !!document.querySelector("#xpftChartPdfViewer"),
+            viewerHidden: !!document.querySelector("#xpftChartPdfViewer") && document.querySelector("#xpftChartPdfViewer").hidden === true,
+            viewerDisplay: document.querySelector("#xpftChartPdfViewer") ? getComputedStyle(document.querySelector("#xpftChartPdfViewer")).display : null
         })""")
         assert layout["sidebar"] >= 220, f"Desktop sidebar collapsed unexpectedly: {layout}"
         assert layout["groups"], f"Grouped navigation headings are hidden: {layout}"
-        assert layout["viewerHidden"] and layout["viewerDisplay"] == "none", f"Empty chart viewer is visible before selection: {layout}"
+        assert layout["viewerExists"] and layout["viewerHidden"] and layout["viewerDisplay"] == "none", f"Empty chart viewer is missing or visible before selection: {layout}"
 
 
         # Verify the Volanta-inspired cockpit shell, dark default map and hangar entry point.
