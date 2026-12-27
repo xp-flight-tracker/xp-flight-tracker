@@ -491,17 +491,6 @@
       #tab-charts .xpftBriefMore{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
       #tab-charts .xpftBriefMore>summary{cursor:pointer;color:var(--muted);font-size:11px}
       #tab-charts .xpftBriefDisclaimer{font-size:10px;margin-top:8px;color:var(--muted)}
-      #tab-charts .xpftRfdPanel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px;margin:0 0 14px;overflow:hidden}
-      #tab-charts .xpftRfdHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-      #tab-charts .xpftRfdHead b{display:block;font-size:14px}
-      #tab-charts .xpftRfdHead span{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin-top:4px}
-      #tab-charts .xpftRfdControls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
-      #tab-charts .xpftRfdControls label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.08em}
-      #tab-charts .xpftRfdControls input{width:88px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:0 10px;text-transform:uppercase;font-weight:800;letter-spacing:.12em}
-      #tab-charts .xpftRfdControls span{font-size:10px;color:var(--muted)}
-      #tab-charts .xpftRfdStatus{font-size:10px;color:var(--muted);padding:7px 9px;margin:0 0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-      #tab-charts .xpftRfdFrame{display:block;width:100%;height:min(78vh,850px);min-height:620px;border:1px solid var(--line);border-radius:10px;background:#fff}
-      #tab-charts .xpftRfdFoot{font-size:10px;color:var(--muted);line-height:1.5;margin-top:9px}
       #tab-charts .xpftChartsWorkspace{display:grid;grid-template-columns:minmax(290px,350px) minmax(0,1fr);gap:14px;align-items:start;min-height:calc(100vh - 220px)}
       #tab-charts .xpftChartsLibrary,#tab-charts .xpftChartsPreview{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:13px}
       #tab-charts .xpftChartsLibrary{position:sticky;top:0;max-height:calc(100vh - 185px);overflow:auto;scrollbar-width:thin}
@@ -589,7 +578,7 @@
       #tab-charts .xpftPdfEmpty p{max-width:620px;line-height:1.5}
       #tab-charts .xpftPdfPageLabel{font-size:10px;color:var(--muted);margin-right:auto}
       #tab-charts .xpftFaaChartFrame{display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:9px}\n      @media(max-width:980px){#tab-charts .xpftChartsWorkspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}#tab-charts .xpftBriefGrid{grid-template-columns:1fr}}
-      @media(max-width:720px){#tab-charts .xpftRfdFrame{height:70vh;min-height:500px}#tab-charts .xpftFaaChartFrame{height:68vh;min-height:440px}#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}}
+      @media(max-width:720px){#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}}
       body.light #tab-charts .xpftChartsLibrary,body.light #tab-charts .xpftChartsPreview,body.light #tab-charts .xpftApproachBrief{background:var(--card)}
     `;
     document.head.appendChild(style);
