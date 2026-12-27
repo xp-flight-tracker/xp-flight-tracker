@@ -28,8 +28,9 @@ def main():
         page.wait_for_selector('nav button[data-tab="charts"]', timeout=15000)
 
         page.locator('nav button[data-tab="charts"]').click()
-        page.wait_for_selector("#tab-charts .xpftChartsWorkspace", timeout=15000)
-        page.wait_for_selector("#xpftChartPdfViewer", timeout=15000)
+        page.wait_for_function("() => document.querySelector('#tab-charts')?.classList.contains('active')", timeout=15000)
+        page.wait_for_selector("#tab-charts .xpftChartsWorkspace", state="attached", timeout=15000)
+        page.wait_for_selector("#xpftChartPdfViewer", state="attached", timeout=15000)
 
         managed = page.evaluate("""() => ({
             flag: window.__XPFT_CHARTS_MANAGED === true,
