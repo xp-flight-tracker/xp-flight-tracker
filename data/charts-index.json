@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-27",
+  "categories": [
+    "airport",
+    "ground",
+    "sid",
+    "star",
+    "approach"
+  ],
+  "providers": [
+    {
+      "id": "aip-th",
+      "region": "TH",
+      "name": "Thailand AIP",
+      "kind": "official-eAIP",
+      "status": "connected",
+      "notes": "Curated chart PDFs already present in the application."
+    },
+    {
+      "id": "caica-russia",
+      "region": "RU-CIS",
+      "name": "CAI / AIP Russian Federation",
+      "kind": "official-AIP",
+      "status": "source-discovery",
+      "notes": "Official AIP catalogue identified; direct public per-airport chart PDF mapping and redistribution terms still require verification."
+    },
+    {
+      "id": "faa-dtpp",
+      "region": "US",
+      "name": "FAA d-TPP",
+      "kind": "official-dTPP",
+      "status": "adapter-pending",
+      "notes": "FAA publishes individual PDF terminal procedure charts and airport diagrams on a 28-day cycle."
+    },
+    {
+      "id": "open-eaip",
+      "region": "EU-WORLD",
+      "name": "Open national eAIP",
+      "kind": "official-eAIP",
+      "status": "adapter-pending",
+      "notes": "Each authority requires its own current-cycle index adapter."
+    }
+  ],
+  "airports": [
+    {
+      "icao": "VTSP",
+      "names": [
+        "phuket",
+        "phuket international",
+        "пхукет",
+        "пхукет интернешнл"
+      ],
+      "name": "Phuket International Airport",
+      "city": "Пхукет",
+      "country": "Таиланд",
+      "cycle": "AIRAC AIP AMDT 12/26",
+      "effective": "26 NOV 2026",
+      "source": "https://aip.caat.or.th/2026-11-26-AIRAC/html/eAIP/VT-AD-2.VTSP-en-GB.html",
+      "charts": [
+        {
+          "title": "Aerodrome Chart - ICAO",
+          "ref": "AD 2-VTSP-2-1",
+          "type": "airport",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/292752.pdf"
+        },
+        {
+          "title": "Aircraft Parking/Docking Chart - ICAO",
+          "ref": "AD 2-VTSP-2-3",
+          "type": "airport",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/293379.pdf"
+        },
+        {
+          "title": "Aerodrome Ground Movement Chart - ICAO",
+          "ref": "AD 2-VTSP-2-5",
+          "type": "ground",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/293378.pdf"
+        },
+        {
+          "title": "SID RNAV RWY 09",
+          "ref": "AD 2-VTSP-6-1",
+          "type": "sid",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297945.pdf"
+        },
+        {
+          "title": "SID RNAV RWY 27",
+          "ref": "AD 2-VTSP-6-5",
+          "type": "sid",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297948.pdf"
+        },
+        {
+          "title": "STAR RNAV RWY 09",
+          "ref": "AD 2-VTSP-7-1",
+          "type": "star",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297951.pdf"
+        },
+        {
+          "title": "STAR RNAV RWY 27",
+          "ref": "AD 2-VTSP-7-7",
+          "type": "star",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297955.pdf"
+        },
+        {
+          "title": "VOR Y RWY 09",
+          "ref": "AD 2-VTSP-8-1",
+          "type": "approach",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297959.pdf"
+        },
+        {
+          "title": "VOR Y RWY 27",
+          "ref": "AD 2-VTSP-8-3",
+          "type": "approach",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297960.pdf"
+        },
+        {
+          "title": "VOR Z RWY 09",
+          "ref": "AD 2-VTSP-8-5",
+          "type": "approach",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297961.pdf"
+        },
+        {
+          "title": "VOR Z RWY 27",
+          "ref": "AD 2-VTSP-8-7",
+          "type": "approach",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297962.pdf"
+        },
+        {
+          "title": "ILS / LLZ RWY 27",
+          "ref": "AD 2-VTSP-8-9",
+          "type": "approach",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297972.pdf"
+        },
+        {
+          "title": "RNP Z RWY 09",
+          "ref": "AD 2-VTSP-8-11",
+          "type": "approach",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297968.pdf"
+        },
+        {
+          "title": "RNP Z RWY 27",
+          "ref": "AD 2-VTSP-8-13",
+          "type": "approach",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297970.pdf"
+        },
+        {
+          "title": "RNP Y RWY 09 (AR)",
+          "ref": "AD 2-VTSP-8-15",
+          "type": "approach",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297963.pdf"
+        },
+        {
+          "title": "RNP Y RWY 27 (AR)",
+          "ref": "AD 2-VTSP-8-19",
+          "type": "approach",
+          "url": "https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297965.pdf"
+        }
+      ]
+    },
+    {
+      "icao": "OMDB",
+      "names": [
+        "dubai international airport",
+        "dubai international",
+        "dubai",
+        "дубай"
+      ],
+      "name": "Dubai International Airport",
+      "city": "Dubai",
+      "country": "United Arab Emirates",
+      "cycle": "AIRAC 12/2026",
+      "effective": "26 NOV 2026",
+      "source": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMDB-en-GB.html",
+      "charts": [
+        {
+          "title": "Aerodrome Chart - ICAO",
+          "ref": "OMDB AD 2-21",
+          "type": "airport",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-21_2026-12.pdf"
+        },
+        {
+          "title": "SID Chart - ICAO RWY 30 L/R",
+          "ref": "OMDB AD 2-42",
+          "type": "sid",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-42_2026-12.pdf"
+        },
+        {
+          "title": "STAR Chart - ICAO RWY 12 L/R",
+          "ref": "OMDB AD 2-43",
+          "type": "star",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-43_2026-12.pdf"
+        },
+        {
+          "title": "ATC Surveillance Minimum Altitude Chart",
+          "ref": "OMDB AD 2-51",
+          "type": "approach",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-51_2026-12.pdf"
+        },
+        {
+          "title": "ILS Approach RWY 30R",
+          "ref": "OMDB AD 2-65",
+          "type": "approach",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-65_2026-12.pdf"
+        },
+        {
+          "title": "ILS Approach RWY 12L",
+          "ref": "OMDB AD 2-66",
+          "type": "approach",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-66_2026-12.pdf"
+        },
+        {
+          "title": "RNP Approach RWY 12L",
+          "ref": "OMDB AD 2-69",
+          "type": "approach",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-69_2026-12.pdf"
+        },
+        {
+          "title": "RNP Approach RWY 30R",
+          "ref": "OMDB AD 2-70",
+          "type": "approach",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-70_2026-12.pdf"
+        },
+        {
+          "title": "RNP Approach RWY 30L",
+          "ref": "OMDB AD 2-71",
+          "type": "approach",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-71_2026-12.pdf"
+        },
+        {
+          "title": "RNP Approach RWY 12R",
+          "ref": "OMDB AD 2-72",
+          "type": "approach",
+          "url": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-72_2026-12.pdf"
+        }
+      ]
+    }
+  ]
+}
