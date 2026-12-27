@@ -2606,10 +2606,10 @@ function renderJournalCards(list){
       <div class="jright">
         ${hasVs?`<div class="lbadge" style="--c:${gr.color}"><b>${U.vs(last.vs)}<small>${U.vsU()}</small></b><span>${gr.label}${gr.score!=null?' · '+gr.score+'/100':''}${last.g!==null&&Number.isFinite(Number(last.g))?' · '+Number(last.g).toFixed(2)+' G':''}</span></div>`
           :'<div class="lbadge na"><span>Данных о посадке<br>нет</span></div>'}
-        <div class="actions"><button class="share">📤</button><button class="gpx">GPX</button><button class="kml">KML</button>${window.xpftCreatorMode?'<button class="creatorEdit">Исправить</button>':''}<button class="del">Удалить</button></div>
+        <div class="actions"><button class="share">📤</button><button class="gpx">GPX</button><button class="kml">KML</button><button class="del">Удалить</button></div>
       </div>`;
     d.onclick=()=>showFlight(f.id);
-    d.querySelector('.share').onclick=e=>{e.stopPropagation();xpftOpenShare(f);};d.querySelector('.kml').onclick=e=>{e.stopPropagation();xpftDownloadKml(f);};d.querySelector('.gpx').onclick=e=>{e.stopPropagation();xpftDownloadGpx(f);};const creatorEdit=d.querySelector('.creatorEdit');if(creatorEdit)creatorEdit.onclick=e=>{e.stopPropagation();xpftCreatorCorrectFlight(f);};
+    d.querySelector('.share').onclick=e=>{e.stopPropagation();xpftOpenShare(f);};d.querySelector('.kml').onclick=e=>{e.stopPropagation();xpftDownloadKml(f);};d.querySelector('.gpx').onclick=e=>{e.stopPropagation();xpftDownloadGpx(f);};
     d.querySelector('.del').onclick=async e=>{
       e.stopPropagation();
       if(!confirm('Удалить этот полёт?'))return;
