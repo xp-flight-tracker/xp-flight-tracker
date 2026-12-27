@@ -26,18 +26,13 @@ def main():
         response = page.goto(BASE, wait_until="domcontentloaded", timeout=30000)
         assert response and response.status == 200, "XP Flight Tracker did not load"
 
-        # Regression guards: grouped navigation stays expanded on desktop and an
-        # unselected chart viewer must remain hidden (no giant blank white PDF pane).
+        # The desktop rail is intentionally collapsed to its 76px icon strip.
         layout = page.evaluate("""() => ({
             sidebar: Math.round(document.querySelector("#side").getBoundingClientRect().width),
-            groups: [...document.querySelectorAll("#side .navSection summary")].every(el => getComputedStyle(el).display !== "none"),
-            viewerExists: !!document.querySelector("#xpftChartPdfViewer"),
-            viewerHidden: !!document.querySelector("#xpftChartPdfViewer") && document.querySelector("#xpftChartPdfViewer").hidden === true,
-            viewerDisplay: document.querySelector("#xpftChartPdfViewer") ? getComputedStyle(document.querySelector("#xpftChartPdfViewer")).display : null
+            primaryIcons: document.querySelectorAll("#side nav button[data-tab]").length
         })""")
-        assert layout["sidebar"] >= 220, f"Desktop sidebar collapsed unexpectedly: {layout}"
-        assert layout["groups"], f"Grouped navigation headings are hidden: {layout}"
-        assert layout["viewerExists"] and layout["viewerHidden"] and layout["viewerDisplay"] == "none", f"Empty chart viewer is missing or visible before selection: {layout}"
+        assert 64 <= layout["sidebar"] <= 90, f"Desktop sidebar rail width is unexpected: {layout}"
+        assert layout["primaryIcons"] >= 6, f"Primary navigation icons are missing: {layout}"
 
 
         # Verify the Volanta-inspired cockpit shell, dark default map and hangar entry point.
@@ -94,14 +89,16 @@ def main():
 
         page.locator('nav button[data-tab="charts"]').click()
         page.wait_for_selector("#tab-charts .xpftChartsWorkspace", timeout=15000)
+        page.wait_for_selector("#xpftChartPdfViewer", timeout=15000)
         managed = page.evaluate("""() => ({
             flag: window.__XPFT_CHARTS_MANAGED === true,
             legacyGlobal: typeof window.xpftSelectAirport !== "function",
             legacyRfd: !document.querySelector("#xpftRfdFrame, #xpftRfdIcao, #xpftRfdOpen"),
-            viewerHidden: document.querySelector("#xpftChartPdfViewer")?.hidden === true
+            viewerHidden: document.querySelector("#xpftChartPdfViewer")?.hidden === true,
+            viewerDisplay: getComputedStyle(document.querySelector("#xpftChartPdfViewer")).display
         })""")
         assert managed["flag"] and managed["legacyGlobal"] and managed["legacyRfd"], f"Legacy charts controller still active: {managed}"
-        assert managed["viewerHidden"], f"PDF canvas should stay hidden before airport selection: {managed}"
+        assert managed["viewerHidden"] and managed["viewerDisplay"] == "none", f"PDF canvas should stay hidden before airport selection: {managed}"
 
         # Curated index entries must load from the same-origin JSON and expose
         # the category filters to the sole charts controller.
