@@ -338,6 +338,7 @@
     const briefing=document.createElement('div');briefing.id='xpftApproachBrief';briefing.className='xpftApproachBrief';briefing.innerHTML='<div class="chartsEmpty">Выбери аэропорт, чтобы открыть схемы и подготовить брифинг.</div>';
     preview.append(viewerFrame,briefing);
     workspace.append(library,preview);
+    card.prepend(workspace);
     fav.disabled=false;fav.addEventListener('click',()=>selectedAirport&&toggleFavourite(selectedAirport));
     renderQuickAirports();
   }
