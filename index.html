@@ -5304,5 +5304,72 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
   if(toggle)toggle.checked=true;
 })();
 </script>
+
+<style id="xpft-sidebar-icon-size-final-2026-12">
+/* One fixed icon cell for every sidebar item, including custom-drawn icons. */
+#side nav button[data-tab]::before,
+#side .navSection button[data-tab]::before{
+  box-sizing:border-box!important;
+  display:inline-grid!important;
+  place-items:center!important;
+  flex:0 0 24px!important;
+  width:24px!important;
+  min-width:24px!important;
+  max-width:24px!important;
+  height:24px!important;
+  min-height:24px!important;
+  max-height:24px!important;
+  margin:0 10px 0 0!important;
+  padding:0!important;
+  font-family:Arial,Helvetica,sans-serif!important;
+  font-size:16px!important;
+  font-style:normal!important;
+  font-weight:600!important;
+  line-height:24px!important;
+  text-align:center!important;
+  vertical-align:middle!important;
+  transform:none;
+}
+/* Keep the map pin and chart glyph inside the same 24×24 cell. */
+#side nav button[data-tab="map"]::before{
+  display:inline-block!important;
+  width:12px!important;height:15px!important;
+  min-width:12px!important;max-width:12px!important;
+  min-height:15px!important;max-height:15px!important;
+  flex:0 0 24px!important;
+  margin:0 10px 0 6px!important;
+  border:2px solid currentColor!important;
+  border-radius:50% 50% 50% 0!important;
+  background:transparent!important;
+  transform:rotate(-45deg)!important;
+}
+#side nav button[data-tab="charts"]::before{
+  display:inline-block!important;
+  width:16px!important;height:14px!important;
+  min-width:16px!important;max-width:16px!important;
+  min-height:14px!important;max-height:14px!important;
+  flex:0 0 24px!important;
+  margin:0 10px 0 4px!important;
+  border-left:1.5px solid currentColor!important;
+  border-bottom:1.5px solid currentColor!important;
+  background:
+    linear-gradient(currentColor,currentColor) 3px 7px/2px 5px no-repeat,
+    linear-gradient(currentColor,currentColor) 7px 3px/2px 9px no-repeat,
+    linear-gradient(currentColor,currentColor) 11px 0/2px 12px no-repeat!important;
+  transform:none!important;
+}
+#app>#side:not(.xpft-nav-expanded) nav button[data-tab]::before{
+  margin:0!important;
+}
+@media(max-width:800px){
+  #side nav button[data-tab]::before,
+  #side .navSection button[data-tab]::before{
+    flex-basis:24px!important;width:24px!important;min-width:24px!important;
+    max-width:24px!important;height:24px!important;min-height:24px!important;
+    max-height:24px!important;font-size:16px!important;line-height:24px!important;
+  }
+}
+</style>
+
 </body>
 </html>
