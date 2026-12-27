@@ -284,7 +284,7 @@
     if(area)area.hidden=false;
     if(heading)heading.textContent=(a.name||code)+' · '+code;
     if(note)note.textContent=a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · действует с '+a.effective:'')+'. Перед использованием сверяй актуальность AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
-    if(viewer){viewer.hidden=true;viewer.innerHTML='<div class="xpftPdfEmpty">Выбери схему из списка.</div>';viewer.classList.remove('night');}
+    if(viewer){viewer.hidden=true;viewer.innerHTML='<div class="xpftPdfEmpty">Выбери схему из списка.</div>';viewer.classList.remove('night');const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=true;}
     chartFilter='all';
     document.querySelectorAll('#xpftChartFilters [data-chart-filter]').forEach(b=>b.classList.toggle('active',b.dataset.chartFilter==='all'));
     renderCharts();rememberAirport(a);updateFavouriteButton();refreshAirportBrief(a);
