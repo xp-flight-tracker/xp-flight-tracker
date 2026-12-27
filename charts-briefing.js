@@ -603,7 +603,11 @@
       #tab-charts .xpftFaaChartFrame{display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:9px}\n      @media(max-width:980px){#tab-charts .xpftChartsWorkspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}#tab-charts .xpftBriefGrid{grid-template-columns:1fr}}
       @media(max-width:720px){#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}}
       body.light #tab-charts .xpftChartsLibrary,body.light #tab-charts .xpftChartsPreview,body.light #tab-charts .xpftApproachBrief{background:var(--card)}
-    `;
+          #tab-charts .xpftPdfEmpty{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:9px;min-height:240px;padding:clamp(18px,4vw,38px);background:#111a27;color:#e6edf7;border:1px solid #29394d;border-radius:10px;font-size:13px;line-height:1.6}
+      #tab-charts .xpftPdfEmpty p{margin:0;color:#aebdd0}
+      #tab-charts .xpftPdfEmpty a{display:inline-flex;color:#dcecff;text-decoration:none;border:1px solid #49617c;padding:8px 11px;border-radius:8px}
+      #tab-charts .xpftPdfError{border-color:#775b3b}
+`;
     document.head.appendChild(style);
   }
   function init() {
