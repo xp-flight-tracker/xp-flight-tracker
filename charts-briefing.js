@@ -38,7 +38,8 @@
     if(staticChartsIndexPromise)return staticChartsIndexPromise;
     staticChartsIndexPromise=fetch('./data/charts-index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
       if(!data||data.schemaVersion!==1||!Array.isArray(data.airports))throw new Error('Invalid charts-index schema');
-      STATIC_CHARTS_INDEX=data.airports.filter(a=>a&&/^[A-Z0-9]{4}$/.test(String(a.icao||''))&&Array.isArray(a.charts));
+      const categoryAliases={airport:'aerodrome',ground:'taxi',aerodrome:'aerodrome',taxi:'taxi',sid:'sid',star:'star',approach:'approach'};
+      STATIC_CHARTS_INDEX=data.airports.filter(a=>a&&/^[A-Z0-9]{4}$/.test(String(a.icao||''))&&Array.isArray(a.charts)).map(a=>({...a,charts:a.charts.map(c=>({...c,type:categoryAliases[String(c.type||'').toLowerCase()]||'approach'}))}));
       CHART_PROVIDER_STATUS=Array.isArray(data.providers)?data.providers:[];
       return STATIC_CHARTS_INDEX;
     }).catch(error=>{console.warn('[XPFT charts] charts-index unavailable:',error);return STATIC_CHARTS_INDEX;}).finally(()=>{staticChartsIndexPromise=null;});
@@ -283,7 +284,7 @@
   function renderCharts() {
     const list=$('xpftAirportChartList');if(!list||!selectedAirport)return;
     const charts=Array.isArray(selectedAirport.charts)?selectedAirport.charts:[];
-    const visible=charts.filter(c=>chartFilter==='all'||c.type===chartFilter);
+    const filterAliases={all:'all',airport:'aerodrome',ground:'taxi',aerodrome:'aerodrome',taxi:'taxi',sid:'sid',star:'star',approach:'approach'};const wanted=filterAliases[chartFilter]||chartFilter;const visible=charts.filter(c=>wanted==='all'||c.type===wanted);
     list.innerHTML=visible.length?visible.map(c=>'<button type="button" class="chartsItem'+(selectedChart===c?' active':'')+'" data-chart-ref="'+esc(c.ref)+'"><span><b>'+esc(c.title)+'</b><small>'+esc(c.ref)+'</small></span><span>'+(c.externalPage?'AIP':'PDF')+'</span></button>').join(''):'<div class="chartsEmpty">Для этой категории схемы пока не подключены.</div>';
   }
   function openChart(ref) {
@@ -395,8 +396,8 @@
     const root=$('xpftChartPdfViewer');if(!root)return;
     root.hidden=false;
     if(externalPage){
-      root.innerHTML='<iframe class="xpftAipFrame" title="Официальная публикация eAIP" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-      const frame=root.querySelector('iframe');frame.src=url;return;
+      root.innerHTML='<div class="xpftPdfEmpty"><b>Это страница eAIP, а не PDF-файл.</b><p>Встроенный PDF.js не может отрисовать HTML-страницу AIP. Открой официальный документ в отдельной вкладке.</p><p><a class="settingAction" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Открыть официальный eAIP ↗</a></p></div>';
+      return;
     }
     root.innerHTML='<div class="xpftPdfEmpty">Загружаю PDF…</div>';
     try{
@@ -413,7 +414,7 @@
       root.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
       await drawPdfPage();
     }catch(error){
-      root.innerHTML='<div class="xpftPdfEmpty"><b>Не удалось встроить PDF.</b><p>'+esc(error&&error.message||error)+'</p><p>Вероятная причина — источник не разрешает CORS. Файл не скачивается через сторонний сервер автоматически.</p></div>';
+      root.innerHTML='<div class="xpftPdfEmpty xpftPdfError"><b>Не удалось загрузить PDF-чарт.</b><p>'+esc(error&&error.message||error)+'</p><p>Чаще всего официальный сервер блокирует запрос из браузера (CORS) или файл временно недоступен. Это не пустая карта: PDF не был получен, поэтому просмотрщик показывает причину.</p><p><a class="settingAction" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Открыть исходный PDF ↗</a></p></div>';
     }
   }
   async function drawPdfPage(){
