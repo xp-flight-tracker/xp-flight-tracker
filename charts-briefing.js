@@ -347,8 +347,8 @@
     input.dataset.xpftEnhanced='1';
     input.placeholder='ICAO · IATA · город · аэропорт · код страны';
     input.addEventListener('input',()=>{clearTimeout(searchTimer);const q=input.value.trim();if(q.length<2)return;searchTimer=setTimeout(()=>searchAirports(q,false),380);});
-    input.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);}} ,true);
-    if(button){button.textContent='Найти';button.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);},true);}
+    input.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();event.stopImmediatePropagation();clearTimeout(searchTimer);searchAirports(input.value,true);}} ,true);
+    if(button){button.textContent='Найти';button.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();clearTimeout(searchTimer);searchAirports(input.value,true);},true);}
   }
   let pdfDocument=null,pdfPageNumber=1,pdfScale=1,pdfRotation=0,pdfDark=false,pdfRenderTask=null,pdfJsPromise=null;
   function loadPdfJs(){
