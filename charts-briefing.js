@@ -30,6 +30,34 @@
     return FAA_DTPP_URL+'results/?cycle='+faaCycleCode()+'&ident='+encodeURIComponent(code);
   }
   const CHARTFOX_URL = 'https://chartfox.org/';
+  const STATIC_CHARTS_INDEX=[{icao:'VTSP',names:['phuket','phuket international','пхукет','пхукет интернешнл'],name:'Phuket International Airport',city:'Пхукет',country:'Таиланд',cycle:'AIRAC AIP AMDT 12/26',effective:'26 NOV 2026',source:'https://aip.caat.or.th/2026-11-26-AIRAC/html/eAIP/VT-AD-2.VTSP-en-GB.html',charts:[
+{title:'Aerodrome Chart - ICAO',ref:'AD 2-VTSP-2-1',type:'airport',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/292752.pdf'},
+{title:'Aircraft Parking/Docking Chart - ICAO',ref:'AD 2-VTSP-2-3',type:'airport',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/293379.pdf'},
+{title:'Aerodrome Ground Movement Chart - ICAO',ref:'AD 2-VTSP-2-5',type:'ground',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/293378.pdf'},
+{title:'SID RNAV RWY 09',ref:'AD 2-VTSP-6-1',type:'sid',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297945.pdf'},
+{title:'SID RNAV RWY 27',ref:'AD 2-VTSP-6-5',type:'sid',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297948.pdf'},
+{title:'STAR RNAV RWY 09',ref:'AD 2-VTSP-7-1',type:'star',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297951.pdf'},
+{title:'STAR RNAV RWY 27',ref:'AD 2-VTSP-7-7',type:'star',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297955.pdf'},
+{title:'VOR Y RWY 09',ref:'AD 2-VTSP-8-1',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297959.pdf'},
+{title:'VOR Y RWY 27',ref:'AD 2-VTSP-8-3',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297960.pdf'},
+{title:'VOR Z RWY 09',ref:'AD 2-VTSP-8-5',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297961.pdf'},
+{title:'VOR Z RWY 27',ref:'AD 2-VTSP-8-7',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297962.pdf'},
+{title:'ILS / LLZ RWY 27',ref:'AD 2-VTSP-8-9',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297972.pdf'},
+{title:'RNP Z RWY 09',ref:'AD 2-VTSP-8-11',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297968.pdf'},
+{title:'RNP Z RWY 27',ref:'AD 2-VTSP-8-13',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297970.pdf'},
+{title:'RNP Y RWY 09 (AR)',ref:'AD 2-VTSP-8-15',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297963.pdf'},
+{title:'RNP Y RWY 27 (AR)',ref:'AD 2-VTSP-8-19',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297965.pdf'}]},{icao:'OMDB',names:['dubai international airport','dubai international','dubai','дубай'],name:'Dubai International Airport',city:'Dubai',country:'United Arab Emirates',cycle:'AIRAC 12/2026',effective:'26 NOV 2026',source:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMDB-en-GB.html',charts:[
+{title:'Aerodrome Chart - ICAO',ref:'OMDB AD 2-21',type:'airport',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-21_2026-12.pdf'},
+{title:'SID Chart - ICAO RWY 30 L/R',ref:'OMDB AD 2-42',type:'sid',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-42_2026-12.pdf'},
+{title:'STAR Chart - ICAO RWY 12 L/R',ref:'OMDB AD 2-43',type:'star',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-43_2026-12.pdf'},
+{title:'ATC Surveillance Minimum Altitude Chart',ref:'OMDB AD 2-51',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-51_2026-12.pdf'},
+{title:'ILS Approach RWY 30R',ref:'OMDB AD 2-65',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-65_2026-12.pdf'},
+{title:'ILS Approach RWY 12L',ref:'OMDB AD 2-66',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-66_2026-12.pdf'},
+{title:'RNP Approach RWY 12L',ref:'OMDB AD 2-69',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-69_2026-12.pdf'},
+{title:'RNP Approach RWY 30R',ref:'OMDB AD 2-70',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-70_2026-12.pdf'},
+{title:'RNP Approach RWY 30L',ref:'OMDB AD 2-71',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-71_2026-12.pdf'},
+{title:'RNP Approach RWY 12R',ref:'OMDB AD 2-72',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-72_2026-12.pdf'}
+]}];
   const COUNTRY_NAMES = {RU:'Россия',US:'США',GB:'Великобритания',DE:'Германия',FR:'Франция',ES:'Испания',IT:'Италия',NL:'Нидерланды',BE:'Бельгия',CH:'Швейцария',AT:'Австрия',TR:'Турция',AE:'ОАЭ',TH:'Таиланд',JP:'Япония',CN:'Китай',IN:'Индия',CA:'Канада',AU:'Австралия',NZ:'Новая Зеландия',BR:'Бразилия',MX:'Мексика',ZA:'ЮАР',SG:'Сингапур',HK:'Гонконг',QA:'Катар',SA:'Саудовская Аравия',EG:'Египет',GR:'Греция',PL:'Польша',CZ:'Чехия',SE:'Швеция',NO:'Норвегия',FI:'Финляндия',DK:'Дания',IE:'Ирландия',PT:'Португалия',KR:'Южная Корея'};
   const TYPE_NAMES = {large_airport:'Крупный аэропорт',medium_airport:'Средний аэропорт',small_airport:'Малый аэродром',heliport:'Вертодром',seaplane_base:'Гидроаэродром',balloonport:'Аэростатная площадка'};
   const AIRPORT_ALIASES = {
@@ -49,7 +77,8 @@
   let weatherTimer = null;
   let searchTimer = null;
   let routeRefreshTimer = null;
-  let chartOriginalOpen = null;
+  let selectedChart = null;
+  let chartFilter = 'all';
   let lastBriefKey = '';
 
   function csvRow(line) {
@@ -91,7 +120,7 @@
     results.innerHTML='<div class="chartsEmpty">Ищу по мировому каталогу аэропортов…</div>';
     try {
       const globalRows=await loadAirportIndex();
-      const localRows=typeof xpftAirportData!=='undefined'?xpftAirportData:[];
+      const localRows=STATIC_CHARTS_INDEX;
       const rows=[...localRows,...globalRows.filter(g=>!localRows.some(a=>String(a.icao||'').toUpperCase()===String(g.icao||'').toUpperCase()))];
       rows.forEach(a=>{const code=airportCode(a);if(AIRPORT_ALIASES[code])a.names=[...(Array.isArray(a.names)?a.names:[]),...AIRPORT_ALIASES[code]];if(!a.countryName)a.countryName=COUNTRY_NAMES[a.country]||a.country;});
       const exact=rows.filter(a=>[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode].some(x=>String(x||'').toLowerCase()===q));
@@ -235,39 +264,57 @@
     renderBriefing(a,runways,wx);
     if(weatherResult.status==='rejected'&&host)host.insertAdjacentHTML('beforeend','<div class="hint">Погодный feed недоступен: '+esc(weatherResult.reason&&weatherResult.reason.message||'ошибка сети')+'</div>');
   }
-  function loadRfdCharts(code) {
-    const icao=String(code||'').trim().toUpperCase();
-    if(!/^[A-Z0-9]{4}$/.test(icao))return;
-    // RFD's current airport chart library exposes a dedicated page per ICAO.
-    // The older chartoaci.html endpoint is legacy and no longer the primary viewer.
-    const url='https://randomflightdatabase.fr/charts/'+encodeURIComponent(icao)+'/';
-    const frame=$('xpftRfdFrame'),input=$('xpftRfdIcao'),status=$('xpftRfdStatus');
-    if(input)input.value=icao;
-    if(status)status.textContent='Загружаю библиотеку схем '+icao+'…';
-    if(frame){
-      if(frame.dataset.xpftUrl!==url){
-        frame.dataset.xpftUrl=url;
-        frame.onload=()=>{if(status)status.textContent='Каталог '+icao+' передан во встроенный просмотрщик. Если содержимое не появилось, источник может запрещать встраивание.';};
-        frame.onerror=()=>{if(status)status.textContent='Не удалось встроить каталог '+icao+'. Проверь доступность источника или открой его отдельно.';};
-        frame.src=url;
-      }
+  function ensureAirportCharts(a) {
+    const code=airportCode(a);
+    const curated=STATIC_CHARTS_INDEX.find(x=>x.icao===code);
+    if(curated){a.charts=curated.charts;a.cycle=curated.cycle;a.effective=curated.effective;a.source=curated.source;return;}
+    if(code==='EFHK'&&!a.charts.length){
+      const base='https://www.ais.fi/eaip/006-2026_2026_11_26/eAIP/';
+      a.charts=[
+        {ref:'EFHK AD 2.4 · ADC',title:'Аэродромная схема · ADC',type:'airport',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%204-fi-FI.html',externalPage:true},
+        {ref:'EFHK AD 2.5 · APDC',title:'Стоянки и перроны · APDC',type:'ground',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%205-fi-FI.html',externalPage:true},
+        {ref:'EFHK AD 2.10 · SID',title:'Схемы вылета · SID',type:'sid',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%2010-fi-FI.html',externalPage:true},
+        {ref:'EFHK AD 2.12 · STAR',title:'Схемы прибытия · STAR',type:'star',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%2012-fi-FI.html',externalPage:true},
+        {ref:'EFHK AD 2.13 · IAC',title:'Схемы захода · ILS / RNP / VOR',type:'approach',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%2013-fi-FI.html',externalPage:true}
+      ];
+      a.cycle='AIP Finland AIRAC 006/2026';a.effective='26 NOV 2026';
     }
   }
+  function renderCharts() {
+    const list=$('xpftAirportChartList');if(!list||!selectedAirport)return;
+    const charts=Array.isArray(selectedAirport.charts)?selectedAirport.charts:[];
+    const visible=charts.filter(c=>chartFilter==='all'||c.type===chartFilter);
+    list.innerHTML=visible.length?visible.map(c=>'<button type="button" class="chartsItem'+(selectedChart===c?' active':'')+'" data-chart-ref="'+esc(c.ref)+'"><span><b>'+esc(c.title)+'</b><small>'+esc(c.ref)+'</small></span><span>'+(c.externalPage?'AIP':'PDF')+'</span></button>').join(''):'<div class="chartsEmpty">Для этой категории схемы пока не подключены.</div>';
+  }
+  function openChart(ref) {
+    const chart=(selectedAirport&&selectedAirport.charts||[]).find(c=>c.ref===ref);if(!chart)return;
+    selectedChart=chart;
+    const viewer=$('xpftChartPdfViewer'),head=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),link=$('xpftChartOpenOriginal');
+    if(viewer){viewer.hidden=false;viewer.src=chart.url;viewer.title='Схема: '+chart.title;}
+    if(head)head.textContent=chart.title;
+    if(meta)meta.textContent=chart.ref+' · '+(chart.externalPage?'страница официального eAIP':'PDF из официального источника')+'. Проверяй действующий AIRAC и NOTAM.';
+    if(link){link.href=chart.url;link.hidden=false;textContentSafe(link,chart.externalPage?'Открыть страницу AIP ↗':'Открыть исходный PDF ↗');}
+    renderCharts();
+  }
+  function textContentSafe(node,value){node.textContent=value;}
   function selectAirport(a) {
     if(!a)return;
-    selectedAirport=a;
-    const code=airportCode(a);
-    loadRfdCharts(code);
-    const area=$('xpftAirportChartArea'),heading=$('xpftAirportHeading'),list=$('xpftAirportChartList'),viewer=$('xpftChartPdfViewer'),note=$('xpftChartSourceNote');
-    // Keep the old hard-coded PDF catalogue out of the active flow. The RFD
-    // ICAO library is now the single chart source/viewer for airport procedures.
-    if(area)area.hidden=true;
-    if(viewer){viewer.hidden=true;viewer.removeAttribute('src');}
-    if(list)list.innerHTML='';
+    selectedAirport=a;selectedChart=null;ensureAirportCharts(a);
+    const code=airportCode(a),area=$('xpftAirportChartArea'),heading=$('xpftAirportHeading'),note=$('xpftChartSourceNote'),viewer=$('xpftChartPdfViewer'),link=$('xpftChartOpenOriginal');
+    if(area)area.hidden=false;
     if(heading)heading.textContent=(a.name||code)+' · '+code;
-    if(note)note.textContent='Схемы загружаются из библиотеки RFD для выбранного ICAO.';
-    rememberAirport(a);updateFavouriteButton();
-    refreshAirportBrief(a);
+    if(note)note.textContent=a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · действует с '+a.effective:'')+'. Перед использованием сверяй актуальность AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
+    if(viewer){viewer.hidden=true;viewer.removeAttribute('src');}
+    if(link)link.hidden=true;
+    chartFilter='all';
+    document.querySelectorAll('#xpftChartFilters [data-chart-filter]').forEach(b=>b.classList.toggle('active',b.dataset.chartFilter==='all'));
+    renderCharts();rememberAirport(a);updateFavouriteButton();refreshAirportBrief(a);
+    if(a.charts&&a.charts.length)openChart(a.charts[0].ref);
+  }
+  function bindChartControls() {
+    const filters=$('xpftChartFilters'),list=$('xpftAirportChartList');
+    if(filters&&!filters.dataset.xpftBound){filters.dataset.xpftBound='1';filters.addEventListener('click',event=>{const button=event.target.closest('[data-chart-filter]');if(!button)return;chartFilter=button.dataset.chartFilter;filters.querySelectorAll('[data-chart-filter]').forEach(b=>b.classList.toggle('active',b===button));renderCharts();});}
+    if(list&&!list.dataset.xpftBound){list.dataset.xpftBound='1';list.addEventListener('click',event=>{const button=event.target.closest('[data-chart-ref]');if(button)openChart(button.dataset.chartRef);});}
   }
   function installLayout() {
     const tab=$('tab-charts');if(!tab||tab.dataset.xpftCockpit==='1')return;
@@ -294,22 +341,13 @@
     const viewerFrame=document.createElement('div');viewerFrame.className='xpftViewerFrame';viewerFrame.hidden=true;
     if(viewerHead)viewerFrame.append(viewerHead);
     const viewerToolbar=document.createElement('div');viewerToolbar.className='xpftViewerToolbar';
-    const originalLink=document.createElement('a');originalLink.id='xpftChartOpenOriginal';originalLink.className='settingAction';originalLink.target='_blank';originalLink.rel='noopener';originalLink.textContent='Открыть PDF отдельно ↗';originalLink.hidden=true;
+    const originalLink=document.createElement('a');originalLink.id='xpftChartOpenOriginal';originalLink.className='settingAction';originalLink.target='_blank';originalLink.rel='noopener noreferrer';originalLink.textContent='Открыть источник ↗';originalLink.hidden=true;
     viewerToolbar.append(originalLink);
     viewerFrame.append(viewerToolbar);
     if(viewer)viewerFrame.append(viewer);
     const briefing=document.createElement('div');briefing.id='xpftApproachBrief';briefing.className='xpftApproachBrief';briefing.innerHTML='<div class="chartsEmpty">Выбери аэропорт, чтобы открыть схемы и подготовить брифинг.</div>';
     preview.append(viewerFrame,briefing);
     workspace.append(library,preview);
-    const rfdPanel=document.createElement('section');rfdPanel.className='xpftRfdPanel';
-    rfdPanel.innerHTML='<div class="xpftRfdHead"><div><b>Авиационные схемы · RFD</b><span>Аэродромные схемы, руление, SID, STAR и заходы по ICAO — в одном встроенном просмотрщике.</span></div></div><div class="xpftRfdControls"><label for="xpftRfdIcao">ICAO</label><input id="xpftRfdIcao" maxlength="4" value="USSS" autocomplete="off" spellcheck="false"><button id="xpftRfdLoad" class="settingAction" type="button">Загрузить схемы</button><span>Выбор аэропорта в поиске выше автоматически обновляет схемы.</span></div><div id="xpftRfdStatus" class="xpftRfdStatus" role="status">Готовлю библиотеку схем…</div><iframe id="xpftRfdFrame" class="xpftRfdFrame" title="Встроенная библиотека авиационных схем RFD" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="xpftRfdFoot">Источник: Random Flight Database. Данные предназначены для авиасимуляторов; для реальной навигации сверяй действующие официальные AIP и NOTAM.</div>';
-    card.prepend(workspace);
-    preview.prepend(rfdPanel);
-    const rfdInput=$('xpftRfdIcao'),rfdButton=$('xpftRfdLoad');
-    if(rfdButton)rfdButton.addEventListener('click',()=>loadRfdCharts(rfdInput&&rfdInput.value));
-    if(rfdInput)rfdInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();loadRfdCharts(rfdInput.value);}});
-    loadRfdCharts('USSS');
-    const coverage=Array.from(card.querySelectorAll('.chartsCoverageNote')).find(el=>el.id!=='xpftChartSourceNote');if(coverage){coverage.classList.add('xpftGlobalCoverage');coverage.innerHTML='<b>Библиотека авиационных схем</b> Ищи аэропорты по всему миру. Подключённые PDF открываются прямо в XP Flight Tracker.';}
     fav.disabled=false;fav.addEventListener('click',()=>selectedAirport&&toggleFavourite(selectedAirport));
     renderQuickAirports();
   }
@@ -320,11 +358,6 @@
     input.addEventListener('input',()=>{clearTimeout(searchTimer);const q=input.value.trim();if(q.length<2)return;searchTimer=setTimeout(()=>searchAirports(q,false),380);});
     input.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);}} ,true);
     if(button){button.textContent='Найти';button.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);},true);}
-  }
-  function hookChartViewer() {
-    const viewer=$('xpftChartPdfViewer');if(!viewer)return;
-    if(typeof window.xpftOpenChart==='function'&&!window.xpftOpenChart.__xpftEnhanced){chartOriginalOpen=window.xpftOpenChart;const wrapped=function(ref){chartOriginalOpen(ref);const a=typeof xpftSelectedAirport!=='undefined'?xpftSelectedAirport:null;const c=a&&a.charts&&a.charts.find(x=>x.ref===ref);if(c){const link=$('xpftChartOpenOriginal');if(link){link.href=c.url;link.hidden=false;}}};wrapped.__xpftEnhanced=true;window.xpftOpenChart=wrapped;}
-    const upload=$('xpftChartPdf');if(upload)upload.addEventListener('change',()=>{setTimeout(()=>{const link=$('xpftChartOpenOriginal');if(link)link.hidden=true;},30);});
   }
   function readPlan() { try{return JSON.parse(localStorage.getItem('xpft_simbrief_plan')||'null');}catch(e){return null;} }
   async function renderRouteAirportSummary(code,node) {
@@ -482,7 +515,8 @@
   }
   function init() {
     if(!document.body||!$('tab-charts'))return;
-    addStyles();installLayout();bindSearch();hookChartViewer();insertRouteBrief();bindNavigation();
+    if(window.__XPFT_CHARTS_MANAGED!==true)return;
+    addStyles();installLayout();bindSearch();bindChartControls();insertRouteBrief();bindNavigation();
     const original=$('xpftAirportHeading');
     if(original&&window.MutationObserver)new MutationObserver(()=>{if(selectedAirport)updateFavouriteButton();}).observe(original,{childList:true,subtree:true,characterData:true});
     renderQuickAirports();renderRouteBrief();
