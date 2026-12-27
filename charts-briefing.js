@@ -447,6 +447,7 @@
     try{const parsed=new URL(url,location.href);if(!['https:','http:'].includes(parsed.protocol))return '';return '<p><a class="settingAction" href="'+esc(parsed.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label||'Открыть оригинал')+' ↗</a></p>';}catch(e){return '';}
   }
   async function renderPdfDocument(url,externalPage=false){
+    if(activePdfAbortController)activePdfAbortController.abort();
     const root=$('xpftChartPdfViewer');if(!root)return;
     root.hidden=false;
     if(externalPage){
@@ -522,10 +523,10 @@
       selectedChart=null;renderCharts();
     };
     input.addEventListener('change',()=>openFile(input.files&&input.files[0]).catch(error=>{viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">'+esc(error.message||error)+'</div>';}));
-    viewer.addEventListener('dragover',event=>{event.preventDefault();viewer.classList.add('xpftPdfDropActive');});
-    viewer.addEventListener('dragleave',event=>{if(!viewer.contains(event.relatedTarget))viewer.classList.remove('xpftPdfDropActive');});
+    viewer.addEventListener('dragover',event=>{event.preventDefault();viewer.classList.add('xpftPdfDropActive');viewer.style.outline='2px dashed var(--accent, #6aa9ff)';viewer.style.outlineOffset='-5px';});
+    viewer.addEventListener('dragleave',event=>{if(!viewer.contains(event.relatedTarget)){viewer.classList.remove('xpftPdfDropActive');viewer.style.outline='';viewer.style.outlineOffset='';}});
     viewer.addEventListener('drop',event=>{
-      event.preventDefault();viewer.classList.remove('xpftPdfDropActive');
+      event.preventDefault();viewer.classList.remove('xpftPdfDropActive');viewer.style.outline='';viewer.style.outlineOffset='';
       const file=event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0];
       openFile(file).catch(error=>{viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">'+esc(error.message||error)+'</div>';});
     });
