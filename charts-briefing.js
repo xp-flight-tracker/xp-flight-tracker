@@ -308,7 +308,10 @@
     chartFilter='all';
     document.querySelectorAll('#xpftChartFilters [data-chart-filter]').forEach(b=>b.classList.toggle('active',b.dataset.chartFilter==='all'));
     renderCharts();rememberAirport(a);updateFavouriteButton();refreshAirportBrief(a);
-    if(a.charts&&a.charts.length)openChart(a.charts[0].ref);
+    // Never auto-open a remote PDF: show the list first and wait for an explicit chart choice.
+    const selectedTitle=$('xpftSelectedChartTitle'),selectedMeta=$('xpftSelectedChartMeta');
+    if(selectedTitle)selectedTitle.textContent='Выбери схему';
+    if(selectedMeta)selectedMeta.textContent='Предпросмотр откроется здесь после выбора документа.';
   }
   function bindChartControls() {
     const filters=$('xpftChartFilters'),list=$('xpftAirportChartList');
