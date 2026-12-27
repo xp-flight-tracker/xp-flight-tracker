@@ -5220,5 +5220,89 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 })();
 </script>
 
+
+<script id="xpft-live-traffic">
+(function(){
+  'use strict';
+  if(!window.firebase || !firebase.apps.length || !window.__xpftMap || !window.L)return;
+  var db=firebase.firestore(),auth=firebase.auth(),map=window.__xpftMap;
+  var enabled=true,user=null,pilotId='',profile={},ownMarker=null,listener=null;
+  var markers=new Map(),publishTimer=null,refreshTimer=null,lastWrite=0;
+  var control=L.control({position:'topright'});
+  control.onAdd=function(){
+    var box=L.DomUtil.create('div','leaflet-bar xpftTrafficControl');
+    box.style.cssText='background:#111c2b;color:#e8f0fb;border:1px solid #31445e;border-radius:10px;padding:9px 11px;font:12px/1.4 system-ui;box-shadow:0 4px 16px #0006;min-width:178px';
+    box.innerHTML='<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:750"><input id="xpftTrafficEnabled" type="checkbox" checked style="accent-color:#36c7e8;width:15px;height:15px"> Показывать меня на карте</label><div id="xpftTrafficStatus" style="margin-top:5px;color:#91a4bb">Live Traffic · ожидание входа</div>';
+    L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box);
+    return box;
+  };
+  control.addTo(map);
+  var toggle=document.getElementById('xpftTrafficEnabled'),status=document.getElementById('xpftTrafficStatus');
+  function say(t){if(status)status.textContent=t;}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function airport(v){if(!v)return '—';if(typeof v==='string')return v;return v.icao||v.code||v.name||'—';}
+  function number(v,d){var n=Number(v);return Number.isFinite(n)?n:d;}
+  function popup(d){
+    var live=d.live||{},f=live.flight||{};
+    var route=airport(f.dep)+' → '+airport(f.arr);
+    var name=esc(d.displayName||'Pilot'),id=esc(d.pilotId||'');
+    var ac=esc(live.aircraft||'Самолёт не определён');
+    var avatar=d.avatarUrl&&/^https:\/\//i.test(d.avatarUrl)?'<img src="'+esc(d.avatarUrl)+'" style="width:38px;height:38px;border-radius:50%;object-fit:cover">':'<div style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#203b55;font-size:20px">✈</div>';
+    return '<div style="min-width:220px;color:#eaf2fc;font:13px/1.5 system-ui"><div style="display:flex;gap:9px;align-items:center">'+avatar+'<div><b>'+name+'</b><div style="color:#86a1bd;font-size:11px">'+id+'</div></div></div><div style="margin-top:9px;padding:8px;background:#14263a;border-radius:8px"><b style="color:#70d9f2">'+esc(route)+'</b><div style="color:#a9b9cb;font-size:11px">'+(f.dep||f.arr?'Текущий рейс':'В полёте / на земле')+'</div></div><div style="margin-top:7px">'+ac+'</div><div>Высота: <b>'+Math.round(number(live.alt,0)).toLocaleString('ru-RU')+' ft</b></div><div>Скорость: <b>'+Math.round(number(live.gs,0))+' kt</b></div><div>Курс: <b>'+Math.round(number(live.heading,0))+'°</b></div><div style="color:#7f96b1;font-size:10px;margin-top:5px">Обновление в реальном времени</div></div>';
+  }
+  function makeIcon(heading){
+    return L.divIcon({className:'xpftLivePlaneIcon',html:'<div style="width:34px;height:34px;display:grid;place-items:center;filter:drop-shadow(0 2px 5px #000b);transform:rotate('+number(heading,0)+'deg)"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 2.5 19.2 13l9.2 5.3v3l-9.2-2.6-1.4 8.1 4.2 2.5v1.8L16 29l-6 2.1v-1.8l4.2-2.5-1.4-8.1-9.2 2.6v-3l9.2-5.3z" fill="#61d9f4" stroke="#092338" stroke-width="1.2" stroke-linejoin="round"/></svg></div>',iconSize:[34,34],iconAnchor:[17,17]});
+  }
+  function updateMarkers(snap){
+    var seen=new Set(),now=Date.now();
+    snap.forEach(function(doc){
+      if(user&&doc.id===pilotId)return;
+      var d=doc.data()||{},live=d.live||{},ts=live.liveAt;
+      var time=ts&&typeof ts.toMillis==='function'?ts.toMillis():0;
+      if(!live.active||!Number.isFinite(Number(live.lat))||!Number.isFinite(Number(live.lon))||!time||now-time>90000)return;
+      seen.add(doc.id);
+      var lat=Number(live.lat),lon=Number(live.lon),m=markers.get(doc.id);
+      if(!m){m=L.marker([lat,lon],{icon:makeIcon(live.heading),keyboard:true,title:d.displayName||'Pilot'}).addTo(map);markers.set(doc.id,m);}
+      else{m.setLatLng([lat,lon]);m.setIcon(makeIcon(live.heading));}
+      m.bindPopup(popup(d),{maxWidth:280});
+    });
+    markers.forEach(function(m,id){if(!seen.has(id)){map.removeLayer(m);markers.delete(id);}});
+    say('Live Traffic · '+markers.size+' пилотов онлайн');
+  }
+  function startListener(){
+    if(listener)listener();
+    listener=db.collection('pilotDirectory').onSnapshot(updateMarkers,function(err){console.warn('XPFT Live Traffic read:',err);say('Live Traffic · нет доступа к каталогу пилотов');});
+  }
+  async function setPresence(active){
+    if(!user||!pilotId)return;
+    try{await db.collection('pilotDirectory').doc(pilotId).set({live:{active:!!active,liveAt:firebase.firestore.FieldValue.serverTimestamp()}},{merge:true});}catch(e){console.warn('XPFT presence update:',e);say('Live Traffic · ошибка публикации позиции');}
+  }
+  async function publish(){
+    if(!user||!pilotId||!enabled)return;
+    var s=typeof lastState!=='undefined'?lastState:null;
+    var ok=s&&s.connected&&!s.replay&&Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lon));
+    if(!ok){await setPresence(false);return;}
+    var f=s.flight||{},a=s.aircraft||{};
+    var live={active:true,lat:Number(s.lat),lon:Number(s.lon),alt:number(s.alt,0),gs:number(s.gs,0),heading:number(s.hdg,0),aircraft:[a.icao,a.tail,a.name].filter(Boolean).join(' · ')||'X-Plane 12',flight:{dep:airport(f.dep),arr:airport(f.arr)},liveAt:firebase.firestore.FieldValue.serverTimestamp()};
+    try{await db.collection('pilotDirectory').doc(pilotId).set({live:live},{merge:true});say('Live Traffic · вы отображаетесь на карте');}
+    catch(e){console.warn('XPFT Live Traffic publish:',e);say('Live Traffic · проверьте права Firestore');}
+  }
+  toggle.addEventListener('change',function(){enabled=!!toggle.checked;if(!enabled){setPresence(false);say('Вы скрыты с карты');}else{publish();}});
+  auth.onAuthStateChanged(async function(u){
+    user=u||null;pilotId='';
+    if(publishTimer)clearInterval(publishTimer);
+    if(!user){say('Live Traffic · войдите в аккаунт');return;}
+    try{
+      var snap=await db.collection('users').doc(user.uid).get(),data=snap.exists?snap.data():{};
+      pilotId=data.pilotId||'';
+      if(!pilotId){say('Live Traffic · откройте профиль для регистрации Pilot ID');return;}
+      startListener();await publish();
+      publishTimer=setInterval(publish,10000);
+    }catch(e){console.warn('XPFT Live Traffic init:',e);say('Live Traffic · ошибка подключения');}
+  });
+  window.addEventListener('pagehide',function(){if(user&&pilotId){try{db.collection('pilotDirectory').doc(pilotId).set({live:{active:false,liveAt:firebase.firestore.FieldValue.serverTimestamp()}},{merge:true});}catch(e){}}});
+  if(toggle)toggle.checked=true;
+})();
+</script>
 </body>
 </html>
