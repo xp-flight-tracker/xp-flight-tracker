@@ -238,19 +238,35 @@
   function loadRfdCharts(code) {
     const icao=String(code||'').trim().toUpperCase();
     if(!/^[A-Z0-9]{4}$/.test(icao))return;
-    const url='https://randomflightdatabase.fr/chartoaci.html?icao='+encodeURIComponent(icao)+'&lang=ru';
-    const frame=$('xpftRfdFrame'),link=$('xpftRfdOpen');
-    const input=$('xpftRfdIcao');
+    // RFD's current airport chart library exposes a dedicated page per ICAO.
+    // The older chartoaci.html endpoint is legacy and no longer the primary viewer.
+    const url='https://randomflightdatabase.fr/charts/'+encodeURIComponent(icao)+'/';
+    const frame=$('xpftRfdFrame'),link=$('xpftRfdOpen'),input=$('xpftRfdIcao'),status=$('xpftRfdStatus');
     if(input)input.value=icao;
-    if(frame)frame.src=url;
     if(link){link.href=url;link.hidden=false;}
+    if(status)status.textContent='Загружаю библиотеку схем '+icao+'…';
+    if(frame){
+      if(frame.dataset.xpftUrl!==url){
+        frame.dataset.xpftUrl=url;
+        frame.onload=()=>{if(status)status.textContent='Каталог '+icao+' передан во встроенный просмотрщик. Если содержимое не появилось, источник может запрещать встраивание.';};
+        frame.onerror=()=>{if(status)status.textContent='Не удалось встроить каталог '+icao+'. Проверь доступность источника или открой его отдельно.';};
+        frame.src=url;
+      }
+    }
   }
   function selectAirport(a) {
     if(!a)return;
     selectedAirport=a;
-    loadRfdCharts(airportCode(a));
-    if(typeof window.xpftSelectAirport==='function')window.xpftSelectAirport(a);
-    else {const area=$('xpftAirportChartArea');if(area)area.hidden=false;}
+    const code=airportCode(a);
+    loadRfdCharts(code);
+    const area=$('xpftAirportChartArea'),heading=$('xpftAirportHeading'),list=$('xpftAirportChartList'),viewer=$('xpftChartPdfViewer'),note=$('xpftChartSourceNote');
+    // Keep the old hard-coded PDF catalogue out of the active flow. The RFD
+    // ICAO library is now the single chart source/viewer for airport procedures.
+    if(area)area.hidden=true;
+    if(viewer){viewer.hidden=true;viewer.removeAttribute('src');}
+    if(list)list.innerHTML='';
+    if(heading)heading.textContent=(a.name||code)+' · '+code;
+    if(note)note.textContent='Схемы загружаются из библиотеки RFD для выбранного ICAO.';
     rememberAirport(a);updateFavouriteButton();
     refreshAirportBrief(a);
   }
@@ -276,7 +292,7 @@
     if(list)areaHead.append(list);
     if(note)areaHead.append(note);
     if(area){area.hidden=true;area.classList.add('xpftAirportArea');area.append(areaHead);library.append(area);}
-    const viewerFrame=document.createElement('div');viewerFrame.className='xpftViewerFrame';
+    const viewerFrame=document.createElement('div');viewerFrame.className='xpftViewerFrame';viewerFrame.hidden=true;
     if(viewerHead)viewerFrame.append(viewerHead);
     const viewerToolbar=document.createElement('div');viewerToolbar.className='xpftViewerToolbar';
     const originalLink=document.createElement('a');originalLink.id='xpftChartOpenOriginal';originalLink.className='settingAction';originalLink.target='_blank';originalLink.rel='noopener';originalLink.textContent='Открыть PDF отдельно ↗';originalLink.hidden=true;
@@ -287,9 +303,9 @@
     preview.append(viewerFrame,briefing);
     workspace.append(library,preview);
     const rfdPanel=document.createElement('section');rfdPanel.className='xpftRfdPanel';
-    rfdPanel.innerHTML='<div class="xpftRfdHead"><div><b>LIDO · Карты аэропортов</b><span>Быстрый просмотр SID, STAR, заходов, RNAV и других схем из Random Flight Database.</span></div><a id="xpftRfdOpen" class="settingAction" href="https://randomflightdatabase.fr/chartoaci.html?icao=USSS&lang=ru" target="_blank" rel="noopener noreferrer">Открыть отдельно ↗</a></div><div class="xpftRfdControls"><label for="xpftRfdIcao">ICAO</label><input id="xpftRfdIcao" maxlength="4" value="USSS" autocomplete="off" spellcheck="false"><button id="xpftRfdLoad" class="settingAction" type="button">Загрузить карты</button><span>Выбор аэропорта в библиотеке ниже также обновляет эту панель.</span></div><iframe id="xpftRfdFrame" class="xpftRfdFrame" title="LIDO aviation charts from Random Flight Database" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="xpftRfdFoot">Источник: Random Flight Database. Материалы предназначены для авиасимуляторов; для реальной навигации используй действующие официальные AIP и NOTAM.</div>';
+    rfdPanel.innerHTML='<div class="xpftRfdHead"><div><b>Авиационные схемы · RFD</b><span>Аэродромные схемы, руление, SID, STAR и заходы по ICAO — в одном встроенном просмотрщике.</span></div><a id="xpftRfdOpen" class="settingAction" href="https://randomflightdatabase.fr/charts/USSS/" target="_blank" rel="noopener noreferrer">Резервное открытие ↗</a></div><div class="xpftRfdControls"><label for="xpftRfdIcao">ICAO</label><input id="xpftRfdIcao" maxlength="4" value="USSS" autocomplete="off" spellcheck="false"><button id="xpftRfdLoad" class="settingAction" type="button">Загрузить схемы</button><span>Выбор аэропорта в поиске выше автоматически обновляет схемы.</span></div><div id="xpftRfdStatus" class="xpftRfdStatus" role="status">Готовлю библиотеку схем…</div><iframe id="xpftRfdFrame" class="xpftRfdFrame" title="Встроенная библиотека авиационных схем RFD" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="xpftRfdFoot">Источник: Random Flight Database. Данные предназначены для авиасимуляторов; для реальной навигации сверяй действующие официальные AIP и NOTAM.</div>';
     card.prepend(workspace);
-    card.insertBefore(rfdPanel,workspace);
+    preview.prepend(rfdPanel);
     const rfdInput=$('xpftRfdIcao'),rfdButton=$('xpftRfdLoad');
     if(rfdButton)rfdButton.addEventListener('click',()=>loadRfdCharts(rfdInput&&rfdInput.value));
     if(rfdInput)rfdInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();loadRfdCharts(rfdInput.value);}});
