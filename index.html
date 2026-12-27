@@ -5096,5 +5096,52 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 })();
 </script>
 
+
+<style id="xpft-uniform-sidebar-icons-v1">
+/* Normalize the icon cell and glyph metrics in every sidebar state. */
+#side nav button[data-tab]::before,
+#side .navSection button[data-tab]::before{
+  box-sizing:border-box!important;
+  display:inline-grid!important;
+  place-items:center!important;
+  flex:0 0 24px!important;
+  width:24px!important;
+  min-width:24px!important;
+  max-width:24px!important;
+  height:24px!important;
+  min-height:24px!important;
+  margin:0!important;
+  padding:0!important;
+  font-family:Arial,Helvetica,sans-serif!important;
+  font-size:16px!important;
+  font-style:normal!important;
+  font-weight:600!important;
+  line-height:24px!important;
+  text-align:center!important;
+  vertical-align:middle!important;
+  transform:none!important;
+}
+#app>#side:not(.xpft-nav-expanded) nav button[data-tab]{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+#app>#side:not(.xpft-nav-expanded) nav button[data-tab]::before{
+  flex:0 0 24px!important;
+}
+@media (max-width:800px){
+  #side nav button[data-tab]::before{
+    flex:0 0 22px!important;
+    width:22px!important;
+    min-width:22px!important;
+    max-width:22px!important;
+    height:22px!important;
+    min-height:22px!important;
+    line-height:22px!important;
+    font-size:16px!important;
+  }
+}
+</style>
+
 </body>
 </html>
