@@ -93,28 +93,40 @@ def main():
 
         page.locator('nav button[data-tab="charts"]').click()
         page.wait_for_selector("#tab-charts .xpftChartsWorkspace", timeout=15000)
-        page.wait_for_selector("#xpftRfdFrame", timeout=15000)
-        assert "icao=USSS" in page.locator("#xpftRfdFrame").get_attribute("src"), "RFD LIDO viewer did not initialize with USSS"
-        assert page.locator("#xpftRfdOpen").is_visible(), "External RFD fallback link is missing"
+        managed = page.evaluate("""() => ({
+            flag: window.__XPFT_CHARTS_MANAGED === true,
+            legacyGlobal: typeof window.xpftSelectAirport !== "function",
+            legacyRfd: !document.querySelector("#xpftRfdFrame, #xpftRfdIcao, #xpftRfdOpen"),
+            viewerHidden: document.querySelector("#xpftChartPdfViewer")?.hidden === true
+        })""")
+        assert managed["flag"] and managed["legacyGlobal"] and managed["legacyRfd"], f"Legacy charts controller still active: {managed}"
+        assert managed["viewerHidden"], f"PDF canvas should stay hidden before airport selection: {managed}"
 
-        page.locator("#xpftRfdIcao").fill("KJFK")
-        page.locator("#xpftRfdLoad").click()
+        # Curated index entries must load from the same-origin JSON and expose
+        # the category filters to the sole charts controller.
+        search_code(page, "VTSP")
+        page.wait_for_selector("#xpftAirportChartArea:not([hidden])", timeout=15000)
+        page.wait_for_selector("#xpftAirportChartList [data-chart-ref]", timeout=15000)
+        chart_count = page.locator("#xpftAirportChartList [data-chart-ref]").count()
+        assert chart_count >= 10, f"Curated airport charts did not load from charts-index.json: {chart_count}"
+        page.locator('#xpftChartFilters [data-chart-filter="sid"]').click()
+        assert page.locator("#xpftAirportChartList [data-chart-ref]").count() >= 1, "SID filter returned no curated charts"
+        page.locator('#xpftChartFilters [data-chart-filter="all"]').click()
+        page.locator("#xpftAirportChartList [data-chart-ref]").first.click()
+        page.wait_for_selector("#xpftChartPdfViewer:not([hidden])", timeout=10000)
         page.wait_for_function(
-            "() => document.querySelector('#xpftRfdFrame')?.src.includes('icao=KJFK')",
-            timeout=10000,
+            "() => !!document.querySelector('#xpftPdfCanvas') || !!document.querySelector('#xpftChartPdfViewer .xpftPdfEmpty')",
+            timeout=30000,
         )
+        assert page.locator("#xpftChartOpenOriginal").is_visible(), "Selected chart source link is missing"
 
         for code in GLOBAL_AIRPORTS:
             search_code(page, code)
 
         search_code(page, "EFHK")
         page.locator("#xpftAirportResults [data-xpft-airport-index]").first.click()
-        page.wait_for_function(
-            "() => document.querySelector('#xpftRfdFrame')?.src.includes('icao=EFHK')",
-            timeout=10000,
-        )
         page.wait_for_selector("#xpftApproachBrief details.xpftBriefDisclosure", timeout=60000)
-        assert page.locator("#xpftAirportChartList").count() == 1, "Native chart library is missing"
+        assert page.locator("#xpftAirportChartList").count() == 1, "Airport chart list controller is missing"
         assert not page_errors, "Uncaught browser errors: " + " | ".join(page_errors)
 
         print("PASS: ULLI-UUEE route repair and full-flight XP scoring; RFD LIDO viewer, manual ICAO loading, worldwide airport search, selected-airport chart sync and collapsible briefing.")
