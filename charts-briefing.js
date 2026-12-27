@@ -392,6 +392,7 @@
       #tab-charts .xpftRfdControls label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.08em}
       #tab-charts .xpftRfdControls input{width:88px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:0 10px;text-transform:uppercase;font-weight:800;letter-spacing:.12em}
       #tab-charts .xpftRfdControls span{font-size:10px;color:var(--muted)}
+      #tab-charts .xpftRfdStatus{font-size:10px;color:var(--muted);padding:7px 9px;margin:0 0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
       #tab-charts .xpftRfdFrame{display:block;width:100%;height:min(78vh,850px);min-height:620px;border:1px solid var(--line);border-radius:10px;background:#fff}
       #tab-charts .xpftRfdFoot{font-size:10px;color:var(--muted);line-height:1.5;margin-top:9px}
       #tab-charts .xpftChartsWorkspace{display:grid;grid-template-columns:minmax(290px,350px) minmax(0,1fr);gap:14px;align-items:start;min-height:calc(100vh - 220px)}
