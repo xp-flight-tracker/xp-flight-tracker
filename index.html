@@ -5143,5 +5143,82 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 }
 </style>
 
+
+<style id="xpft-mobile-usability-pass-2026">
+/* Mobile-only usability pass. Desktop/tablet layouts are intentionally untouched. */
+@media (max-width:800px){
+  /* Make it obvious that the complete navigation can be swiped horizontally. */
+  #side nav{
+    scrollbar-width:thin!important;
+    scrollbar-color:rgba(76,201,240,.55) rgba(120,151,190,.10)!important;
+    scroll-behavior:smooth!important;
+  }
+  #side nav::-webkit-scrollbar{display:block!important;height:3px!important}
+  #side nav::-webkit-scrollbar-track{background:rgba(120,151,190,.10)!important}
+  #side nav::-webkit-scrollbar-thumb{background:rgba(76,201,240,.55)!important;border-radius:8px!important}
+  #side nav button[data-tab]{flex-shrink:0!important;white-space:normal!important}
+  /* Keep the dashboard useful without making the first card consume the whole screen. */
+  #tab-dashboard .xd-head{margin-bottom:12px!important}
+  #tab-dashboard .xd-hero{padding:16px!important;border-radius:18px!important}
+  #tab-dashboard .xd-hero p,
+  #tab-dashboard .xd-hero .xd-description{font-size:14px!important;line-height:1.55!important}
+  #tab-dashboard .xd-hero button,
+  #tab-dashboard .xd-hero a{max-width:100%!important}
+  #tab-dashboard .xd-lower{gap:10px!important}
+  #tab-dashboard .xpftDashMetrics .tile{padding:12px!important}
+  /* Settings: full-width text fields, but never stretch binary switches across the card. */
+  #tab-settings .settingsGrid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+  #tab-settings .settingsLeft{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+  #tab-settings .settingsCard{min-width:0!important;width:100%!important;padding:14px!important}
+  #tab-settings .settingRow{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:9px!important;padding:10px 0!important}
+  #tab-settings .settingRow>div{width:100%!important;min-width:0!important}
+  #tab-settings .settingRow input:not([type="checkbox"]),
+  #tab-settings .settingRow select,
+  #tab-settings .settingRow .setInput{width:100%!important;min-width:0!important;max-width:100%!important;min-height:42px!important}
+  #tab-settings .settingRow input[type="checkbox"]{
+    width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;
+    align-self:flex-start!important;margin:2px 0!important;flex:0 0 22px!important;
+    accent-color:var(--accent)!important
+  }
+  #tab-settings .segmented{display:flex!important;width:100%!important;max-width:100%!important;flex-wrap:wrap!important;gap:6px!important}
+  #tab-settings .segmented button{flex:1 1 110px!important;min-height:42px!important}
+  #tab-settings .swatches{display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+  #tab-settings .settingAction{max-width:100%!important;min-height:40px!important;align-self:flex-start!important}
+  #tab-settings .xpftBridgeDiagnostics .settingRow{align-items:stretch!important}
+  #tab-settings #xpftBridgeTest{width:100%!important}
+  /* Touch-friendly controls and safe-area spacing on every phone tab. */
+  #contentArea>.tab{padding-bottom:max(28px,env(safe-area-inset-bottom))!important}
+  #contentArea input:not([type="checkbox"]):not([type="radio"]),
+  #contentArea select,#contentArea textarea{font-size:16px!important;max-width:100%!important}
+  #contentArea button{min-height:38px}
+  #contentArea .card,#contentArea .tile{min-width:0!important;max-width:100%}
+  #tab-weather .xpftTakeoffFields{grid-template-columns:minmax(0,1fr)!important}
+  #tab-weather .xpftTakeoffFields label{min-width:0!important}
+  #tab-navdata .xpftNavdataProvider{flex-wrap:wrap!important;gap:10px!important}
+  #tab-navdata .xpftNavdataProvider>*{max-width:100%!important}
+  #tab-profile .xpftCenterTabs{scrollbar-width:thin!important}
+  #tab-profile .xpftCenterTabs button{min-height:40px!important}
+  #tab-log .gtable{overscroll-behavior-x:contain!important}
+}
+</style>
+<script id="xpft-mobile-nav-active-reveal">
+(function(){
+  var nav=document.querySelector('#side nav');
+  if(!nav)return;
+  function revealActive(){
+    var active=nav.querySelector('button[data-tab].active');
+    if(!active)return;
+    var nr=nav.getBoundingClientRect(), ar=active.getBoundingClientRect();
+    if(ar.left<nr.left+4)nav.scrollBy({left:ar.left-nr.left-12,behavior:'smooth'});
+    else if(ar.right>nr.right-4)nav.scrollBy({left:ar.right-nr.right+12,behavior:'smooth'});
+  }
+  nav.addEventListener('click',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('button[data-tab]'))setTimeout(revealActive,0);
+  });
+  window.addEventListener('resize',revealActive);
+  setTimeout(revealActive,100);
+})();
+</script>
+
 </body>
 </html>
