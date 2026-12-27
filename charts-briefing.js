@@ -30,7 +30,21 @@
     return FAA_DTPP_URL+'results/?cycle='+faaCycleCode()+'&ident='+encodeURIComponent(code);
   }
   const CHARTFOX_URL = 'https://chartfox.org/';
-  const COUNTRY_NAMES = {RU:'Россия',US:'США',GB:'Великобритания',DE:'Германия',FR:'Франция',ES:'Испания',IT:'Италия',NL:'Нидерланды',BE:'Бельгия',CH:'Швейцария',AT:'Австрия',TR:'Турция',AE:'ОАЭ',TH:'Таиланд',JP:'Япония',CN:'Китай',IN:'Индия',CA:'Канада',AU:'Австралия',NZ:'Новая Зеландия',BR:'Бразилия',MX:'Мексика',ZA:'ЮАР',SG:'Сингапур',HK:'Гонконг',QA:'Катар',SA:'Саудовская Аравия',EG:'Египет',GR:'Греция',PL:'Польша',CZ:'Чехия',SE:'Швеция',NO:'Норвегия',FI:'Финляндия',DK:'Дания',IE:'Ирландия',PT:'Португалия',KR:'Южная Корея'};
+  let STATIC_CHARTS_INDEX=[];
+  let CHART_PROVIDER_STATUS=[];
+  let staticChartsIndexPromise=null;
+  async function loadStaticChartsIndex(){
+    if(STATIC_CHARTS_INDEX.length)return STATIC_CHARTS_INDEX;
+    if(staticChartsIndexPromise)return staticChartsIndexPromise;
+    staticChartsIndexPromise=fetch('./data/charts-index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
+      if(!data||data.schemaVersion!==1||!Array.isArray(data.airports))throw new Error('Invalid charts-index schema');
+      const categoryAliases={airport:'aerodrome',ground:'taxi',aerodrome:'aerodrome',taxi:'taxi',sid:'sid',star:'star',approach:'approach'};
+      STATIC_CHARTS_INDEX=data.airports.filter(a=>a&&/^[A-Z0-9]{4}$/.test(String(a.icao||''))&&Array.isArray(a.charts)).map(a=>({...a,charts:a.charts.map(c=>({...c,type:categoryAliases[String(c.type||'').toLowerCase()]||'approach'}))}));
+      CHART_PROVIDER_STATUS=Array.isArray(data.providers)?data.providers:[];
+      return STATIC_CHARTS_INDEX;
+    }).catch(error=>{console.warn('[XPFT charts] charts-index unavailable:',error);return STATIC_CHARTS_INDEX;}).finally(()=>{staticChartsIndexPromise=null;});
+    return staticChartsIndexPromise;
+  }  const COUNTRY_NAMES = {RU:'Россия',US:'США',GB:'Великобритания',DE:'Германия',FR:'Франция',ES:'Испания',IT:'Италия',NL:'Нидерланды',BE:'Бельгия',CH:'Швейцария',AT:'Австрия',TR:'Турция',AE:'ОАЭ',TH:'Таиланд',JP:'Япония',CN:'Китай',IN:'Индия',CA:'Канада',AU:'Австралия',NZ:'Новая Зеландия',BR:'Бразилия',MX:'Мексика',ZA:'ЮАР',SG:'Сингапур',HK:'Гонконг',QA:'Катар',SA:'Саудовская Аравия',EG:'Египет',GR:'Греция',PL:'Польша',CZ:'Чехия',SE:'Швеция',NO:'Норвегия',FI:'Финляндия',DK:'Дания',IE:'Ирландия',PT:'Португалия',KR:'Южная Корея'};
   const TYPE_NAMES = {large_airport:'Крупный аэропорт',medium_airport:'Средний аэропорт',small_airport:'Малый аэродром',heliport:'Вертодром',seaplane_base:'Гидроаэродром',balloonport:'Аэростатная площадка'};
   const AIRPORT_ALIASES = {
     UUEE:['шереметьево','москва шереметьево'],UUDD:['домодедово','москва домодедово'],UUWW:['внуково','москва внуково'],ULLI:['пулково','санкт-петербург','петербург'],
@@ -39,6 +53,18 @@
     URMM:['минеральные воды','минводы'],URML:['махачкала','уйташ'],EFHK:['хельсинки','вантаа'],KJFK:['нью-йорк','нью йорк','кеннеди'],KLAX:['лос-анджелес'],
     EGLL:['лондон хитроу','хитроу'],LFPG:['париж шарль де голль','шарль де голль'],EDDF:['франкфурт'],OMDB:['дубай','дубай интернешнл'],VTSP:['пхукет']
   };
+  // Offline safety net: exact ICAO lookup remains usable if external CSV feeds are blocked.
+  const AIRPORT_FALLBACKS = [
+    ['UUEE','Шереметьево','Москва','RU'],['UUDD','Домодедово','Москва','RU'],['UUWW','Внуково','Москва','RU'],
+    ['ULLI','Пулково','Санкт-Петербург','RU'],['USSS','Кольцово','Екатеринбург','RU'],['UNNT','Толмачёво','Новосибирск','RU'],
+    ['USTR','Рощино','Тюмень','RU'],['USPP','Большое Савино','Пермь','RU'],['UWUU','Уфа','Уфа','RU'],
+    ['USCC','Баландино','Челябинск','RU'],['UHWW','Владивосток','Владивосток','RU'],['URSS','Сочи','Сочи','RU'],
+    ['EFHK','Helsinki-Vantaa','Хельсинки','FI'],['KJFK','John F. Kennedy International','New York','US'],
+    ['KLAX','Los Angeles International','Los Angeles','US'],['EGLL','Heathrow','London','GB'],
+    ['LFPG','Charles de Gaulle','Paris','FR'],['EDDF','Frankfurt Airport','Frankfurt','DE'],
+    ['OMDB','Dubai International','Dubai','AE'],['VTSP','Phuket International','Phuket','TH'],
+    ['RJTT','Tokyo Haneda','Tokyo','JP'],['YSSY','Sydney Kingsford Smith','Sydney','AU']
+  ].map(([icao,name,city,country])=>({icao,icaoCode:icao,ident:icao,name,city,country,countryName:COUNTRY_NAMES[country]||country,type:'large_airport',names:[name.toLowerCase(),city.toLowerCase()],charts:[],catalog:true,offlineFallback:true}));
   let airportIndex = null;
   let airportIndexPromise = null;
   let runwayIndex = null;
@@ -48,8 +74,10 @@
   let selectedWeather = null;
   let weatherTimer = null;
   let searchTimer = null;
+  let searchRequestId = 0;
   let routeRefreshTimer = null;
-  let chartOriginalOpen = null;
+  let selectedChart = null;
+  let chartFilter = 'all';
   let lastBriefKey = '';
 
   function csvRow(line) {
@@ -87,11 +115,13 @@
     const input=$('xpftAirportSearch'), results=$('xpftAirportResults'), chartArea=$('xpftAirportChartArea');
     const q=String(query == null ? (input && input.value || '') : query).trim().toLowerCase();
     if(!results)return;
-    if(q.length<2){results.innerHTML='<div class="chartsEmpty">Введи минимум 2 символа: ICAO, IATA, название, город или код страны.</div>';return;}
-    results.innerHTML='<div class="chartsEmpty">Ищу по мировому каталогу аэропортов…</div>';
+    const requestId=++searchRequestId;
+    if(q.length<2){results.innerHTML='<div class="chartsEmpty">Введи минимум 2 символа: ICAO или название аэропорта.</div>';return;}
+    results.innerHTML='<div class="chartsEmpty">Ищу аэропорт…</div>';
     try {
-      const globalRows=await loadAirportIndex();
-      const localRows=typeof xpftAirportData!=='undefined'?xpftAirportData:[];
+      const [globalRows,localRows]=await Promise.all([loadAirportIndex().catch(error=>{console.warn('[XPFT charts] online airport index unavailable; using offline fallback',error);return AIRPORT_FALLBACKS;}),loadStaticChartsIndex()]);
+      if(requestId!==searchRequestId)return;
+      const usingFallback=globalRows===AIRPORT_FALLBACKS;
       const rows=[...localRows,...globalRows.filter(g=>!localRows.some(a=>String(a.icao||'').toUpperCase()===String(g.icao||'').toUpperCase()))];
       rows.forEach(a=>{const code=airportCode(a);if(AIRPORT_ALIASES[code])a.names=[...(Array.isArray(a.names)?a.names:[]),...AIRPORT_ALIASES[code]];if(!a.countryName)a.countryName=COUNTRY_NAMES[a.country]||a.country;});
       const exact=rows.filter(a=>[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode].some(x=>String(x||'').toLowerCase()===q));
@@ -105,7 +135,7 @@
           const code=airportCode(a)||a.ident||'Без ICAO';
           const place=[a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(' · ');
           return '<button type="button" class="chartsItem xpftAirportResult" data-xpft-airport-index="'+i+'"><span><b>'+esc(code)+' · '+esc(a.name)+'</b><small>'+esc(place)+' · '+esc(TYPE_NAMES[a.type]||a.type||'Аэродром')+'</small></span><span class="xpftResultTag">'+(a.charts&&a.charts.length?esc(a.charts.length+' схем'):'Каталог')+'</span></button>';
-        }).join('')+'<div class="xpftSearchCount">Найдено: '+ordered.length.toLocaleString('ru-RU')+' · показано: '+found.length+' · источник: OurAirports</div>'+(ordered.length>shown?'<button type="button" class="settingAction xpftShowMoreAirports">Показать ещё 50</button>':'');
+        }).join('')+'<div class="xpftSearchCount">Найдено: '+ordered.length.toLocaleString('ru-RU')+' · показано: '+found.length+(usingFallback?' · резервный каталог':' · источник: OurAirports')+'</div>'+(ordered.length>shown?'<button type="button" class="settingAction xpftShowMoreAirports">Показать ещё 50</button>':'');
         results.querySelectorAll('[data-xpft-airport-index]').forEach((button)=>button.addEventListener('click',()=>selectAirport(found[Number(button.dataset.xpftAirportIndex)])));
         const more=results.querySelector('.xpftShowMoreAirports');
         if(more)more.addEventListener('click',()=>{shown+=50;renderResults();});
@@ -113,7 +143,7 @@
       renderResults();
       if(forceSelect && (exact.length===1||ordered.length===1)) selectAirport(exact[0]||ordered[0]);
     } catch(error) {
-      results.innerHTML='<div class="chartsEmpty">Не удалось загрузить мировой каталог. Проверь интернет и повтори поиск. ('+esc(error.message||error)+')</div>';
+      if(requestId===searchRequestId)results.innerHTML='<div class="chartsEmpty">Поиск временно недоступен. Попробуй ещё раз через несколько секунд. ('+esc(error.message||error)+')</div>';
     }
   }
   function getStore(key, fallback) { try { const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback; } catch(e){return fallback;} }
@@ -235,24 +265,58 @@
     renderBriefing(a,runways,wx);
     if(weatherResult.status==='rejected'&&host)host.insertAdjacentHTML('beforeend','<div class="hint">Погодный feed недоступен: '+esc(weatherResult.reason&&weatherResult.reason.message||'ошибка сети')+'</div>');
   }
-  function loadRfdCharts(code) {
-    const icao=String(code||'').trim().toUpperCase();
-    if(!/^[A-Z0-9]{4}$/.test(icao))return;
-    const url='https://randomflightdatabase.fr/chartoaci.html?icao='+encodeURIComponent(icao)+'&lang=ru';
-    const frame=$('xpftRfdFrame'),link=$('xpftRfdOpen');
-    const input=$('xpftRfdIcao');
-    if(input)input.value=icao;
-    if(frame)frame.src=url;
-    if(link){link.href=url;link.hidden=false;}
+  function ensureAirportCharts(a) {
+    const code=airportCode(a);
+    const curated=STATIC_CHARTS_INDEX.find(x=>x.icao===code);
+    if(curated){a.charts=curated.charts;a.cycle=curated.cycle;a.effective=curated.effective;a.source=curated.source;a.providerId=curated.providerId;return;}
+    if(code==='EFHK'&&!a.charts.length){
+      const base='https://www.ais.fi/eaip/006-2026_2026_11_26/eAIP/';
+      a.charts=[
+        {ref:'EFHK AD 2.4 · ADC',title:'Аэродромная схема · ADC',type:'airport',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%204-fi-FI.html',externalPage:true},
+        {ref:'EFHK AD 2.5 · APDC',title:'Стоянки и перроны · APDC',type:'ground',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%205-fi-FI.html',externalPage:true},
+        {ref:'EFHK AD 2.10 · SID',title:'Схемы вылета · SID',type:'sid',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%2010-fi-FI.html',externalPage:true},
+        {ref:'EFHK AD 2.12 · STAR',title:'Схемы прибытия · STAR',type:'star',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%2012-fi-FI.html',externalPage:true},
+        {ref:'EFHK AD 2.13 · IAC',title:'Схемы захода · ILS / RNP / VOR',type:'approach',url:base+'EF-AD%202%20EFHK%20-%20HELSINKI-VANTAA%2013-fi-FI.html',externalPage:true}
+      ];
+      a.cycle='AIP Finland AIRAC 006/2026';a.effective='26 NOV 2026';
+    }
+  }
+  function renderCharts() {
+    const list=$('xpftAirportChartList');if(!list||!selectedAirport)return;
+    const charts=Array.isArray(selectedAirport.charts)?selectedAirport.charts:[];
+    const filterAliases={all:'all',airport:'aerodrome',ground:'taxi',aerodrome:'aerodrome',taxi:'taxi',sid:'sid',star:'star',approach:'approach'};const wanted=filterAliases[chartFilter]||chartFilter;const visible=charts.filter(c=>wanted==='all'||c.type===wanted);
+    list.innerHTML=visible.length?visible.map(c=>'<button type="button" class="chartsItem'+(selectedChart===c?' active':'')+'" data-chart-ref="'+esc(c.ref)+'"><span><b>'+esc(c.title)+'</b><small>'+esc(c.ref)+'</small></span><span>'+(c.externalPage?'AIP':'PDF')+'</span></button>').join(''):'<div class="chartsEmpty">Для этой категории схемы пока не подключены.</div>';
+  }
+  function openChart(ref) {
+    const chart=(selectedAirport&&selectedAirport.charts||[]).find(c=>c.ref===ref);if(!chart)return;
+    selectedChart=chart;
+    const viewer=$('xpftChartPdfViewer'),head=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta');
+    if(viewer){viewer.hidden=false;const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;renderPdfDocument(chart.url,!!chart.externalPage);}
+    if(head)head.textContent=chart.title;
+    if(meta)meta.textContent=chart.ref+' · '+(chart.externalPage?'страница официального eAIP':'PDF из официального источника')+'. Проверяй действующий AIRAC и NOTAM.';
+    renderCharts();
   }
   function selectAirport(a) {
     if(!a)return;
-    selectedAirport=a;
-    loadRfdCharts(airportCode(a));
-    if(typeof window.xpftSelectAirport==='function')window.xpftSelectAirport(a);
-    else {const area=$('xpftAirportChartArea');if(area)area.hidden=false;}
-    rememberAirport(a);updateFavouriteButton();
-    refreshAirportBrief(a);
+    selectedAirport=a;selectedChart=null;ensureAirportCharts(a);
+    const code=airportCode(a),area=$('xpftAirportChartArea'),heading=$('xpftAirportHeading'),note=$('xpftChartSourceNote'),viewer=$('xpftChartPdfViewer');
+    if(area)area.hidden=false;
+    if(heading)heading.textContent=(a.name||code)+' · '+code;
+    const provider=CHART_PROVIDER_STATUS.find(p=>p.id===a.providerId);
+    if(note)note.textContent=a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · дата выпуска '+a.effective:'')+'. '+(provider&&provider.status==='cycle-review-required'?'ВНИМАНИЕ: цикл требует проверки актуальности. ':'')+'Перед использованием сверяй действующий AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
+    if(viewer){viewer.hidden=true;viewer.innerHTML='<div class="xpftPdfEmpty">Выбери схему из списка.</div>';viewer.classList.remove('night');const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=true;}
+    chartFilter='all';
+    document.querySelectorAll('#xpftChartFilters [data-chart-filter]').forEach(b=>b.classList.toggle('active',b.dataset.chartFilter==='all'));
+    renderCharts();rememberAirport(a);updateFavouriteButton();refreshAirportBrief(a);
+    // Never auto-open a remote PDF: show the list first and wait for an explicit chart choice.
+    const selectedTitle=$('xpftSelectedChartTitle'),selectedMeta=$('xpftSelectedChartMeta');
+    if(selectedTitle)selectedTitle.textContent='Выбери схему';
+    if(selectedMeta)selectedMeta.textContent='Предпросмотр откроется здесь после выбора документа.';
+  }
+  function bindChartControls() {
+    const filters=$('xpftChartFilters'),list=$('xpftAirportChartList');
+    if(filters&&!filters.dataset.xpftBound){filters.dataset.xpftBound='1';filters.addEventListener('click',event=>{const button=event.target.closest('[data-chart-filter]');if(!button)return;chartFilter=button.dataset.chartFilter;filters.querySelectorAll('[data-chart-filter]').forEach(b=>b.classList.toggle('active',b===button));renderCharts();});}
+    if(list&&!list.dataset.xpftBound){list.dataset.xpftBound='1';list.addEventListener('click',event=>{const button=event.target.closest('[data-chart-ref]');if(button)openChart(button.dataset.chartRef);});}
   }
   function installLayout() {
     const tab=$('tab-charts');if(!tab||tab.dataset.xpftCockpit==='1')return;
@@ -276,25 +340,25 @@
     if(list)areaHead.append(list);
     if(note)areaHead.append(note);
     if(area){area.hidden=true;area.classList.add('xpftAirportArea');area.append(areaHead);library.append(area);}
-    const viewerFrame=document.createElement('div');viewerFrame.className='xpftViewerFrame';
+    const viewerFrame=document.createElement('div');viewerFrame.className='xpftViewerFrame';viewerFrame.hidden=true;
     if(viewerHead)viewerFrame.append(viewerHead);
     const viewerToolbar=document.createElement('div');viewerToolbar.className='xpftViewerToolbar';
-    const originalLink=document.createElement('a');originalLink.id='xpftChartOpenOriginal';originalLink.className='settingAction';originalLink.target='_blank';originalLink.rel='noopener';originalLink.textContent='Открыть PDF отдельно ↗';originalLink.hidden=true;
-    viewerToolbar.append(originalLink);
+    const pageLabel=document.createElement('span');pageLabel.id='xpftPdfPageLabel';pageLabel.className='xpftPdfPageLabel';pageLabel.textContent='PDF · —';
+    const zoomOut=document.createElement('button');zoomOut.type='button';zoomOut.className='settingAction';zoomOut.textContent='−';zoomOut.title='Уменьшить';
+    const zoomIn=document.createElement('button');zoomIn.type='button';zoomIn.className='settingAction';zoomIn.textContent='+';zoomIn.title='Увеличить';
+    const rotate=document.createElement('button');rotate.type='button';rotate.className='settingAction';rotate.textContent='↻';rotate.title='Повернуть на 90°';
+    const dark=document.createElement('button');dark.type='button';dark.className='settingAction';dark.textContent='☾';dark.title='Ночной режим';
+    viewerToolbar.append(pageLabel,zoomOut,zoomIn,rotate,dark);
+    zoomOut.addEventListener('click',()=>changePdfView({scale:-0.15}));
+    zoomIn.addEventListener('click',()=>changePdfView({scale:0.15}));
+    rotate.addEventListener('click',()=>changePdfView({rotation:90}));
+    dark.addEventListener('click',()=>changePdfView({dark:true}));
     viewerFrame.append(viewerToolbar);
     if(viewer)viewerFrame.append(viewer);
     const briefing=document.createElement('div');briefing.id='xpftApproachBrief';briefing.className='xpftApproachBrief';briefing.innerHTML='<div class="chartsEmpty">Выбери аэропорт, чтобы открыть схемы и подготовить брифинг.</div>';
     preview.append(viewerFrame,briefing);
     workspace.append(library,preview);
-    const rfdPanel=document.createElement('section');rfdPanel.className='xpftRfdPanel';
-    rfdPanel.innerHTML='<div class="xpftRfdHead"><div><b>LIDO · Карты аэропортов</b><span>Быстрый просмотр SID, STAR, заходов, RNAV и других схем из Random Flight Database.</span></div><a id="xpftRfdOpen" class="settingAction" href="https://randomflightdatabase.fr/chartoaci.html?icao=USSS&lang=ru" target="_blank" rel="noopener noreferrer">Открыть отдельно ↗</a></div><div class="xpftRfdControls"><label for="xpftRfdIcao">ICAO</label><input id="xpftRfdIcao" maxlength="4" value="USSS" autocomplete="off" spellcheck="false"><button id="xpftRfdLoad" class="settingAction" type="button">Загрузить карты</button><span>Выбор аэропорта в библиотеке ниже также обновляет эту панель.</span></div><iframe id="xpftRfdFrame" class="xpftRfdFrame" title="LIDO aviation charts from Random Flight Database" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div class="xpftRfdFoot">Источник: Random Flight Database. Материалы предназначены для авиасимуляторов; для реальной навигации используй действующие официальные AIP и NOTAM.</div>';
     card.prepend(workspace);
-    card.insertBefore(rfdPanel,workspace);
-    const rfdInput=$('xpftRfdIcao'),rfdButton=$('xpftRfdLoad');
-    if(rfdButton)rfdButton.addEventListener('click',()=>loadRfdCharts(rfdInput&&rfdInput.value));
-    if(rfdInput)rfdInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();loadRfdCharts(rfdInput.value);}});
-    loadRfdCharts('USSS');
-    const coverage=Array.from(card.querySelectorAll('.chartsCoverageNote')).find(el=>el.id!=='xpftChartSourceNote');if(coverage){coverage.classList.add('xpftGlobalCoverage');coverage.innerHTML='<b>Библиотека авиационных схем</b> Ищи аэропорты по всему миру. Подключённые PDF открываются прямо в XP Flight Tracker.';}
     fav.disabled=false;fav.addEventListener('click',()=>selectedAirport&&toggleFavourite(selectedAirport));
     renderQuickAirports();
   }
@@ -302,14 +366,170 @@
     const input=$('xpftAirportSearch'),button=$('xpftAirportSearchBtn');if(!input||input.dataset.xpftEnhanced==='1')return;
     input.dataset.xpftEnhanced='1';
     input.placeholder='ICAO · IATA · город · аэропорт · код страны';
-    input.addEventListener('input',()=>{clearTimeout(searchTimer);const q=input.value.trim();if(q.length<2)return;searchTimer=setTimeout(()=>searchAirports(q,false),380);});
-    input.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);}} ,true);
-    if(button){button.textContent='Найти';button.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);},true);}
+    input.addEventListener('input',()=>{clearTimeout(searchTimer);const q=input.value.trim();if(q.length<2){searchAirports(q,false);return;}searchTimer=setTimeout(()=>searchAirports(q,false),260);});
+    input.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();event.stopImmediatePropagation();clearTimeout(searchTimer);searchAirports(input.value,true);}} ,true);
+    if(button){button.textContent='Найти';button.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();clearTimeout(searchTimer);searchAirports(input.value,true);},true);}
   }
-  function hookChartViewer() {
-    const viewer=$('xpftChartPdfViewer');if(!viewer)return;
-    if(typeof window.xpftOpenChart==='function'&&!window.xpftOpenChart.__xpftEnhanced){chartOriginalOpen=window.xpftOpenChart;const wrapped=function(ref){chartOriginalOpen(ref);const a=typeof xpftSelectedAirport!=='undefined'?xpftSelectedAirport:null;const c=a&&a.charts&&a.charts.find(x=>x.ref===ref);if(c){const link=$('xpftChartOpenOriginal');if(link){link.href=c.url;link.hidden=false;}}};wrapped.__xpftEnhanced=true;window.xpftOpenChart=wrapped;}
-    const upload=$('xpftChartPdf');if(upload)upload.addEventListener('change',()=>{setTimeout(()=>{const link=$('xpftChartOpenOriginal');if(link)link.hidden=true;},30);});
+  let pdfDocument=null,pdfPageNumber=1,pdfScale=1,pdfRotation=0,pdfDark=false,pdfRenderTask=null,pdfJsPromise=null;
+  function loadPdfJs(){
+    if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+    if(pdfJsPromise)return pdfJsPromise;
+    pdfJsPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';script.async=true;
+      script.onload=()=>{if(!window.pdfjsLib){reject(new Error('PDF.js не загрузился'));return;}window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';resolve(window.pdfjsLib);};
+      script.onerror=()=>reject(new Error('Не удалось загрузить PDF.js'));document.head.appendChild(script);
+    }).catch(error=>{pdfJsPromise=null;throw error;});
+    return pdfJsPromise;
+  }
+  function chartCacheDb(){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB){resolve(null);return;}
+      const req=indexedDB.open('xpft-chart-cache',1);
+      req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('pdfs'))req.result.createObjectStore('pdfs');};
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+  }
+  async function chartCacheGet(key){
+    try{const db=await chartCacheDb();if(!db)return null;return await new Promise(resolve=>{const r=db.transaction('pdfs','readonly').objectStore('pdfs').get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);});}catch(e){return null;}
+  }
+  async function chartCachePut(key,bytes){
+    try{const db=await chartCacheDb();if(!db)return;await new Promise(resolve=>{const tx=db.transaction('pdfs','readwrite');tx.objectStore('pdfs').put(bytes,key);tx.oncomplete=tx.onerror=()=>resolve();});}catch(e){}
+  }
+  let activePdfAbortController=null;
+  function isValidPdfBytes(buffer){
+    if(!buffer||buffer.byteLength<5)return false;
+    const bytes=new Uint8Array(buffer,0,5);
+    return bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46&&bytes[4]===0x2d;
+  }
+  async function fetchPdfBuffer(url,timeoutMs,outerSignal){
+    const controller=new AbortController();
+    const abortOuter=()=>controller.abort();
+    if(outerSignal){if(outerSignal.aborted)throw new DOMException('Aborted','AbortError');outerSignal.addEventListener('abort',abortOuter,{once:true});}
+    const timer=setTimeout(()=>controller.abort(),timeoutMs);
+    try{
+      const response=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const buffer=await response.arrayBuffer();
+      if(!isValidPdfBytes(buffer))throw new Error('Получен HTML или повреждённый файл вместо PDF (%PDF- не найден)');
+      return buffer;
+    }finally{
+      clearTimeout(timer);
+      if(outerSignal)outerSignal.removeEventListener('abort',abortOuter);
+    }
+  }
+  async function loadChartPdfCascade(pdfUrl){
+    if(activePdfAbortController)activePdfAbortController.abort();
+    const master=new AbortController();activePdfAbortController=master;
+    const attempts=[{label:'Прямое подключение',url:pdfUrl,timeout:4500}];
+    // Bridge is deliberately omitted until its plugin advertises a real, tested PDF-proxy capability.
+    const workerBase=String(window.XPFT_AIP_PROXY_URL||localStorage.getItem('xpft_aip_proxy_url')||'').trim();
+    if(workerBase){
+      let workerUrl=null;
+      try{workerUrl=new URL(workerBase);}catch(e){}
+      if(workerUrl&&workerUrl.protocol==='https:'&&!workerUrl.username&&!workerUrl.password){
+        workerUrl.searchParams.set('url',pdfUrl);
+        attempts.push({label:'Cloudflare AIP Worker',url:workerUrl.toString(),timeout:14000});
+      }
+    }
+    const errors=[];
+    for(const step of attempts){
+      if(master.signal.aborted)throw new DOMException('Aborted','AbortError');
+      try{return {buffer:await fetchPdfBuffer(step.url,step.timeout,master.signal),transport:step.label};}
+      catch(error){
+        if(error&&error.name==='AbortError'&&master.signal.aborted)throw error;
+        errors.push(step.label+': '+(error&&error.message||'ошибка'));
+      }
+    }
+    const failure=new Error('Не удалось получить PDF ни одним доступным способом.');
+    failure.details=errors;failure.sourceUrl=pdfUrl;throw failure;
+  }
+  function originalPdfLink(url,label){
+    try{const parsed=new URL(url,location.href);if(!['https:','http:'].includes(parsed.protocol))return '';return '<p><a class="settingAction" href="'+esc(parsed.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label||'Открыть оригинал')+' ↗</a></p>';}catch(e){return '';}
+  }
+  async function renderPdfDocument(url,externalPage=false){
+    if(activePdfAbortController)activePdfAbortController.abort();
+    const root=$('xpftChartPdfViewer');if(!root)return;
+    root.hidden=false;
+    if(externalPage){
+      root.innerHTML='<div class="xpftPdfEmpty"><b>Это страница eAIP, а не PDF-файл.</b><p>Для встроенного просмотра нужен прямой PDF-документ.</p>'+originalPdfLink(url,'Открыть официальный eAIP')+'<p>Можно перетащить сюда скачанный PDF-файл.</p></div>';
+      return;
+    }
+    root.innerHTML='<div class="xpftPdfEmpty">Загружаю PDF…</div>';
+    try{
+      const pdfjs=await loadPdfJs();
+      let bytes=await chartCacheGet(url),doc;
+      if(bytes){
+        if(!isValidPdfBytes(bytes))bytes=null;
+      }
+      if(bytes)doc=await pdfjs.getDocument({data:bytes}).promise;
+      else{
+        const result=await loadChartPdfCascade(url);
+        bytes=result.buffer;doc=await pdfjs.getDocument({data:bytes}).promise;
+        if(bytes.byteLength<45*1024*1024)await chartCachePut(url,bytes);
+        const meta=$('xpftSelectedChartMeta');if(meta)meta.textContent+=' · '+result.transport;
+      }
+      pdfDocument=doc;pdfPageNumber=1;pdfScale=1;pdfRotation=0;pdfDark=false;
+      root.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
+      await drawPdfPage();
+    }catch(error){
+      if(error&&error.name==='AbortError')return;
+      const details=error&&Array.isArray(error.details)?'<ul>'+error.details.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>':'';
+      root.innerHTML='<div class="xpftPdfEmpty xpftPdfError"><b>Не удалось загрузить PDF-чарт.</b><p>'+esc(error&&error.message||error)+'</p>'+details+originalPdfLink(url,'Открыть оригинал')+'<p>Скачай официальный PDF и перетащи его в эту область — он откроется во встроенном просмотрщике.</p></div>';
+    }
+  }
+  async function drawPdfPage(){
+    if(!pdfDocument)return;
+    const page=await pdfDocument.getPage(pdfPageNumber),viewport=page.getViewport({scale:pdfScale,rotation:pdfRotation});
+    const canvas=$('xpftPdfCanvas');if(!canvas)return;
+    const ratio=window.devicePixelRatio||1;canvas.width=Math.ceil(viewport.width*ratio);canvas.height=Math.ceil(viewport.height*ratio);
+    canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';
+    const context=canvas.getContext('2d');context.setTransform(ratio,0,0,ratio,0,0);
+    if(pdfRenderTask)try{pdfRenderTask.cancel();}catch(e){}
+    pdfRenderTask=page.render({canvasContext:context,viewport});
+    try{await pdfRenderTask.promise;}catch(e){if(e&&e.name!=='RenderingCancelledException')throw e;}
+    const label=$('xpftPdfPageLabel');if(label)label.textContent='PDF · '+pdfPageNumber+' / '+pdfDocument.numPages;
+    const root=$('xpftChartPdfViewer');if(root)root.classList.toggle('night',pdfDark);
+  }
+  function changePdfView(change){
+    if(!pdfDocument)return;
+    if(change.scale)pdfScale=Math.max(.45,Math.min(2.6,pdfScale+change.scale));
+    if(change.rotation)pdfRotation=(pdfRotation+change.rotation)%360;
+    if(change.dark!==undefined)pdfDark=!pdfDark;
+    drawPdfPage().catch(error=>console.warn('[XPFT charts] PDF render failed',error));
+  }
+  let localChartObjectUrl=null;
+  function bindLocalPdfUpload() {
+    const input=$('xpftChartPdf'),viewer=$('xpftChartPdfViewer');
+    if(!input||!viewer||input.dataset.xpftBound==='1')return;
+    input.dataset.xpftBound='1';
+    const openFile=async(file)=>{
+      if(!file)return;
+      if(file.size>25*1024*1024){viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">Локальный PDF превышает лимит 25 МБ.</div>';return;}
+      if(!/application\/pdf/i.test(file.type)&&!/\.pdf$/i.test(file.name)){viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">Нужен файл PDF.</div>';return;}
+      const buffer=await file.arrayBuffer();
+      if(!isValidPdfBytes(buffer)){viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">Файл не прошёл проверку сигнатуры %PDF-.</div>';return;}
+      if(activePdfAbortController)activePdfAbortController.abort();
+      if(localChartObjectUrl)URL.revokeObjectURL(localChartObjectUrl);
+      const pdfjs=await loadPdfJs();
+      pdfDocument=await pdfjs.getDocument({data:buffer}).promise;
+      pdfPageNumber=1;pdfScale=1;pdfRotation=0;pdfDark=false;
+      viewer.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
+      viewer.hidden=false;await drawPdfPage();
+      const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;
+      const title=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),name=$('xpftChartPdfName');
+      if(title)title.textContent=file.name;
+      if(meta)meta.textContent='Локальный PDF · '+(file.size/1048576).toFixed(1)+' МБ';
+      if(name)name.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' МБ';
+      selectedChart=null;renderCharts();
+    };
+    input.addEventListener('change',()=>openFile(input.files&&input.files[0]).catch(error=>{viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">'+esc(error.message||error)+'</div>';}));
+    viewer.addEventListener('dragover',event=>{event.preventDefault();viewer.classList.add('xpftPdfDropActive');viewer.style.outline='2px dashed var(--accent, #6aa9ff)';viewer.style.outlineOffset='-5px';});
+    viewer.addEventListener('dragleave',event=>{if(!viewer.contains(event.relatedTarget)){viewer.classList.remove('xpftPdfDropActive');viewer.style.outline='';viewer.style.outlineOffset='';}});
+    viewer.addEventListener('drop',event=>{
+      event.preventDefault();viewer.classList.remove('xpftPdfDropActive');viewer.style.outline='';viewer.style.outlineOffset='';
+      const file=event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0];
+      openFile(file).catch(error=>{viewer.innerHTML='<div class="xpftPdfEmpty xpftPdfError">'+esc(error.message||error)+'</div>';});
+    });
   }
   function readPlan() { try{return JSON.parse(localStorage.getItem('xpft_simbrief_plan')||'null');}catch(e){return null;} }
   async function renderRouteAirportSummary(code,node) {
@@ -368,16 +588,6 @@
       #tab-charts .xpftBriefMore{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
       #tab-charts .xpftBriefMore>summary{cursor:pointer;color:var(--muted);font-size:11px}
       #tab-charts .xpftBriefDisclaimer{font-size:10px;margin-top:8px;color:var(--muted)}
-      #tab-charts .xpftRfdPanel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px;margin:0 0 14px;overflow:hidden}
-      #tab-charts .xpftRfdHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-      #tab-charts .xpftRfdHead b{display:block;font-size:14px}
-      #tab-charts .xpftRfdHead span{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin-top:4px}
-      #tab-charts .xpftRfdControls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
-      #tab-charts .xpftRfdControls label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.08em}
-      #tab-charts .xpftRfdControls input{width:88px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:0 10px;text-transform:uppercase;font-weight:800;letter-spacing:.12em}
-      #tab-charts .xpftRfdControls span{font-size:10px;color:var(--muted)}
-      #tab-charts .xpftRfdFrame{display:block;width:100%;height:min(78vh,850px);min-height:620px;border:1px solid var(--line);border-radius:10px;background:#fff}
-      #tab-charts .xpftRfdFoot{font-size:10px;color:var(--muted);line-height:1.5;margin-top:9px}
       #tab-charts .xpftChartsWorkspace{display:grid;grid-template-columns:minmax(290px,350px) minmax(0,1fr);gap:14px;align-items:start;min-height:calc(100vh - 220px)}
       #tab-charts .xpftChartsLibrary,#tab-charts .xpftChartsPreview{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:13px}
       #tab-charts .xpftChartsLibrary{position:sticky;top:0;max-height:calc(100vh - 185px);overflow:auto;scrollbar-width:thin}
@@ -458,18 +668,30 @@
       #tab-charts .xpftRoutePair button small{font-size:9px;color:var(--muted)}
       #tab-charts .xpftRoutePair button b{font-size:18px}
       #tab-charts .xpftRoutePair button span{font-size:9px;color:var(--accent)}
+      #tab-charts .xpftAipFrame{display:block;width:100%;height:100%;min-height:430px;border:0;background:#fff}
+      #tab-charts .xpftPdfCanvasWrap{width:100%;height:100%;min-height:430px;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:12px;background:#111820}
+      #tab-charts #xpftPdfCanvas{display:block;max-width:none;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.35)}
+      #tab-charts #xpftChartPdfViewer.night #xpftPdfCanvas{filter:invert(1) hue-rotate(180deg)}
+      #tab-charts .xpftPdfEmpty{min-height:380px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;color:var(--muted)}
+      #tab-charts .xpftPdfEmpty p{max-width:620px;line-height:1.5}
+      #tab-charts .xpftPdfPageLabel{font-size:10px;color:var(--muted);margin-right:auto}
       #tab-charts .xpftFaaChartFrame{display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:9px}\n      @media(max-width:980px){#tab-charts .xpftChartsWorkspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}#tab-charts .xpftBriefGrid{grid-template-columns:1fr}}
-      @media(max-width:720px){#tab-charts .xpftRfdFrame{height:70vh;min-height:500px}#tab-charts .xpftFaaChartFrame{height:68vh;min-height:440px}#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}}
+      @media(max-width:720px){#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}}
       body.light #tab-charts .xpftChartsLibrary,body.light #tab-charts .xpftChartsPreview,body.light #tab-charts .xpftApproachBrief{background:var(--card)}
-    `;
+          #tab-charts .xpftPdfEmpty{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:9px;min-height:240px;padding:clamp(18px,4vw,38px);background:#111a27;color:#e6edf7;border:1px solid #29394d;border-radius:10px;font-size:13px;line-height:1.6}
+      #tab-charts .xpftPdfEmpty p{margin:0;color:#aebdd0}
+      #tab-charts .xpftPdfEmpty a{display:inline-flex;color:#dcecff;text-decoration:none;border:1px solid #49617c;padding:8px 11px;border-radius:8px}
+      #tab-charts .xpftPdfError{border-color:#775b3b}
+`;
     document.head.appendChild(style);
   }
   function init() {
     if(!document.body||!$('tab-charts'))return;
-    addStyles();installLayout();bindSearch();hookChartViewer();insertRouteBrief();bindNavigation();
+    if(window.__XPFT_CHARTS_MANAGED!==true)return;
+    addStyles();installLayout();bindSearch();bindChartControls();insertRouteBrief();bindNavigation();
     const original=$('xpftAirportHeading');
     if(original&&window.MutationObserver)new MutationObserver(()=>{if(selectedAirport)updateFavouriteButton();}).observe(original,{childList:true,subtree:true,characterData:true});
-    renderQuickAirports();renderRouteBrief();
+    renderQuickAirports();renderRouteBrief();bindLocalPdfUpload();
     if(weatherTimer)clearInterval(weatherTimer);
     weatherTimer=setInterval(()=>{const tab=$('tab-charts'),current=selectedAirport;if(tab&&tab.classList.contains('active')&&current){const code=weatherAirportCode(current);if(!code)return;fetchWeather(code).then(wx=>{if(selectedAirport!==current)return;selectedWeather=wx;loadRunways().then(map=>{if(selectedAirport!==current)return;renderBriefing(current,map.get(String(current.ident||current.icao||code).toUpperCase())||map.get(code)||[],wx);});}).catch(()=>{});}},5*60*1000);
     loadAirportIndex().catch(()=>{});
