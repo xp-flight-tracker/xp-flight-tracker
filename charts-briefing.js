@@ -30,35 +30,18 @@
     return FAA_DTPP_URL+'results/?cycle='+faaCycleCode()+'&ident='+encodeURIComponent(code);
   }
   const CHARTFOX_URL = 'https://chartfox.org/';
-  const STATIC_CHARTS_INDEX=[{icao:'VTSP',names:['phuket','phuket international','пхукет','пхукет интернешнл'],name:'Phuket International Airport',city:'Пхукет',country:'Таиланд',cycle:'AIRAC AIP AMDT 12/26',effective:'26 NOV 2026',source:'https://aip.caat.or.th/2026-11-26-AIRAC/html/eAIP/VT-AD-2.VTSP-en-GB.html',charts:[
-{title:'Aerodrome Chart - ICAO',ref:'AD 2-VTSP-2-1',type:'airport',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/292752.pdf'},
-{title:'Aircraft Parking/Docking Chart - ICAO',ref:'AD 2-VTSP-2-3',type:'airport',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/293379.pdf'},
-{title:'Aerodrome Ground Movement Chart - ICAO',ref:'AD 2-VTSP-2-5',type:'ground',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/293378.pdf'},
-{title:'SID RNAV RWY 09',ref:'AD 2-VTSP-6-1',type:'sid',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297945.pdf'},
-{title:'SID RNAV RWY 27',ref:'AD 2-VTSP-6-5',type:'sid',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297948.pdf'},
-{title:'STAR RNAV RWY 09',ref:'AD 2-VTSP-7-1',type:'star',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297951.pdf'},
-{title:'STAR RNAV RWY 27',ref:'AD 2-VTSP-7-7',type:'star',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297955.pdf'},
-{title:'VOR Y RWY 09',ref:'AD 2-VTSP-8-1',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297959.pdf'},
-{title:'VOR Y RWY 27',ref:'AD 2-VTSP-8-3',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297960.pdf'},
-{title:'VOR Z RWY 09',ref:'AD 2-VTSP-8-5',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297961.pdf'},
-{title:'VOR Z RWY 27',ref:'AD 2-VTSP-8-7',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297962.pdf'},
-{title:'ILS / LLZ RWY 27',ref:'AD 2-VTSP-8-9',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297972.pdf'},
-{title:'RNP Z RWY 09',ref:'AD 2-VTSP-8-11',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297968.pdf'},
-{title:'RNP Z RWY 27',ref:'AD 2-VTSP-8-13',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297970.pdf'},
-{title:'RNP Y RWY 09 (AR)',ref:'AD 2-VTSP-8-15',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297963.pdf'},
-{title:'RNP Y RWY 27 (AR)',ref:'AD 2-VTSP-8-19',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297965.pdf'}]},{icao:'OMDB',names:['dubai international airport','dubai international','dubai','дубай'],name:'Dubai International Airport',city:'Dubai',country:'United Arab Emirates',cycle:'AIRAC 12/2026',effective:'26 NOV 2026',source:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMDB-en-GB.html',charts:[
-{title:'Aerodrome Chart - ICAO',ref:'OMDB AD 2-21',type:'airport',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-21_2026-12.pdf'},
-{title:'SID Chart - ICAO RWY 30 L/R',ref:'OMDB AD 2-42',type:'sid',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-42_2026-12.pdf'},
-{title:'STAR Chart - ICAO RWY 12 L/R',ref:'OMDB AD 2-43',type:'star',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-43_2026-12.pdf'},
-{title:'ATC Surveillance Minimum Altitude Chart',ref:'OMDB AD 2-51',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-51_2026-12.pdf'},
-{title:'ILS Approach RWY 30R',ref:'OMDB AD 2-65',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-65_2026-12.pdf'},
-{title:'ILS Approach RWY 12L',ref:'OMDB AD 2-66',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-66_2026-12.pdf'},
-{title:'RNP Approach RWY 12L',ref:'OMDB AD 2-69',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-69_2026-12.pdf'},
-{title:'RNP Approach RWY 30R',ref:'OMDB AD 2-70',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-70_2026-12.pdf'},
-{title:'RNP Approach RWY 30L',ref:'OMDB AD 2-71',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-71_2026-12.pdf'},
-{title:'RNP Approach RWY 12R',ref:'OMDB AD 2-72',type:'approach',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-72_2026-12.pdf'}
-]}];
-  const COUNTRY_NAMES = {RU:'Россия',US:'США',GB:'Великобритания',DE:'Германия',FR:'Франция',ES:'Испания',IT:'Италия',NL:'Нидерланды',BE:'Бельгия',CH:'Швейцария',AT:'Австрия',TR:'Турция',AE:'ОАЭ',TH:'Таиланд',JP:'Япония',CN:'Китай',IN:'Индия',CA:'Канада',AU:'Австралия',NZ:'Новая Зеландия',BR:'Бразилия',MX:'Мексика',ZA:'ЮАР',SG:'Сингапур',HK:'Гонконг',QA:'Катар',SA:'Саудовская Аравия',EG:'Египет',GR:'Греция',PL:'Польша',CZ:'Чехия',SE:'Швеция',NO:'Норвегия',FI:'Финляндия',DK:'Дания',IE:'Ирландия',PT:'Португалия',KR:'Южная Корея'};
+  let STATIC_CHARTS_INDEX=[];
+  let staticChartsIndexPromise=null;
+  async function loadStaticChartsIndex(){
+    if(STATIC_CHARTS_INDEX.length)return STATIC_CHARTS_INDEX;
+    if(staticChartsIndexPromise)return staticChartsIndexPromise;
+    staticChartsIndexPromise=fetch('./data/charts-index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
+      if(!data||data.schemaVersion!==1||!Array.isArray(data.airports))throw new Error('Invalid charts-index schema');
+      STATIC_CHARTS_INDEX=data.airports.filter(a=>a&&/^[A-Z0-9]{4}$/.test(String(a.icao||''))&&Array.isArray(a.charts));
+      return STATIC_CHARTS_INDEX;
+    }).catch(error=>{console.warn('[XPFT charts] charts-index unavailable:',error);return STATIC_CHARTS_INDEX;}).finally(()=>{staticChartsIndexPromise=null;});
+    return staticChartsIndexPromise;
+  }  const COUNTRY_NAMES = {RU:'Россия',US:'США',GB:'Великобритания',DE:'Германия',FR:'Франция',ES:'Испания',IT:'Италия',NL:'Нидерланды',BE:'Бельгия',CH:'Швейцария',AT:'Австрия',TR:'Турция',AE:'ОАЭ',TH:'Таиланд',JP:'Япония',CN:'Китай',IN:'Индия',CA:'Канада',AU:'Австралия',NZ:'Новая Зеландия',BR:'Бразилия',MX:'Мексика',ZA:'ЮАР',SG:'Сингапур',HK:'Гонконг',QA:'Катар',SA:'Саудовская Аравия',EG:'Египет',GR:'Греция',PL:'Польша',CZ:'Чехия',SE:'Швеция',NO:'Норвегия',FI:'Финляндия',DK:'Дания',IE:'Ирландия',PT:'Португалия',KR:'Южная Корея'};
   const TYPE_NAMES = {large_airport:'Крупный аэропорт',medium_airport:'Средний аэропорт',small_airport:'Малый аэродром',heliport:'Вертодром',seaplane_base:'Гидроаэродром',balloonport:'Аэростатная площадка'};
   const AIRPORT_ALIASES = {
     UUEE:['шереметьево','москва шереметьево'],UUDD:['домодедово','москва домодедово'],UUWW:['внуково','москва внуково'],ULLI:['пулково','санкт-петербург','петербург'],
@@ -119,8 +102,7 @@
     if(q.length<2){results.innerHTML='<div class="chartsEmpty">Введи минимум 2 символа: ICAO, IATA, название, город или код страны.</div>';return;}
     results.innerHTML='<div class="chartsEmpty">Ищу по мировому каталогу аэропортов…</div>';
     try {
-      const globalRows=await loadAirportIndex();
-      const localRows=STATIC_CHARTS_INDEX;
+      const [globalRows,localRows]=await Promise.all([loadAirportIndex(),loadStaticChartsIndex()]);
       const rows=[...localRows,...globalRows.filter(g=>!localRows.some(a=>String(a.icao||'').toUpperCase()===String(g.icao||'').toUpperCase()))];
       rows.forEach(a=>{const code=airportCode(a);if(AIRPORT_ALIASES[code])a.names=[...(Array.isArray(a.names)?a.names:[]),...AIRPORT_ALIASES[code]];if(!a.countryName)a.countryName=COUNTRY_NAMES[a.country]||a.country;});
       const exact=rows.filter(a=>[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode].some(x=>String(x||'').toLowerCase()===q));
