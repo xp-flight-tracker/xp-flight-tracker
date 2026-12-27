@@ -31,6 +31,7 @@
   }
   const CHARTFOX_URL = 'https://chartfox.org/';
   let STATIC_CHARTS_INDEX=[];
+  let CHART_PROVIDER_STATUS=[];
   let staticChartsIndexPromise=null;
   async function loadStaticChartsIndex(){
     if(STATIC_CHARTS_INDEX.length)return STATIC_CHARTS_INDEX;
@@ -38,6 +39,7 @@
     staticChartsIndexPromise=fetch('./data/charts-index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
       if(!data||data.schemaVersion!==1||!Array.isArray(data.airports))throw new Error('Invalid charts-index schema');
       STATIC_CHARTS_INDEX=data.airports.filter(a=>a&&/^[A-Z0-9]{4}$/.test(String(a.icao||''))&&Array.isArray(a.charts));
+      CHART_PROVIDER_STATUS=Array.isArray(data.providers)?data.providers:[];
       return STATIC_CHARTS_INDEX;
     }).catch(error=>{console.warn('[XPFT charts] charts-index unavailable:',error);return STATIC_CHARTS_INDEX;}).finally(()=>{staticChartsIndexPromise=null;});
     return staticChartsIndexPromise;
@@ -249,7 +251,7 @@
   function ensureAirportCharts(a) {
     const code=airportCode(a);
     const curated=STATIC_CHARTS_INDEX.find(x=>x.icao===code);
-    if(curated){a.charts=curated.charts;a.cycle=curated.cycle;a.effective=curated.effective;a.source=curated.source;return;}
+    if(curated){a.charts=curated.charts;a.cycle=curated.cycle;a.effective=curated.effective;a.source=curated.source;a.providerId=curated.providerId;return;}
     if(code==='EFHK'&&!a.charts.length){
       const base='https://www.ais.fi/eaip/006-2026_2026_11_26/eAIP/';
       a.charts=[
@@ -283,7 +285,8 @@
     const code=airportCode(a),area=$('xpftAirportChartArea'),heading=$('xpftAirportHeading'),note=$('xpftChartSourceNote'),viewer=$('xpftChartPdfViewer');
     if(area)area.hidden=false;
     if(heading)heading.textContent=(a.name||code)+' · '+code;
-    if(note)note.textContent=a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · действует с '+a.effective:'')+'. Перед использованием сверяй актуальность AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
+    const provider=CHART_PROVIDER_STATUS.find(p=>p.id===a.providerId);
+    if(note)note.textContent=a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · дата выпуска '+a.effective:'')+'. '+(provider&&provider.status==='cycle-review-required'?'ВНИМАНИЕ: цикл требует проверки актуальности. ':'')+'Перед использованием сверяй действующий AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
     if(viewer){viewer.hidden=true;viewer.innerHTML='<div class="xpftPdfEmpty">Выбери схему из списка.</div>';viewer.classList.remove('night');const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=true;}
     chartFilter='all';
     document.querySelectorAll('#xpftChartFilters [data-chart-filter]').forEach(b=>b.classList.toggle('active',b.dataset.chartFilter==='all'));
