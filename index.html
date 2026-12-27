@@ -5426,6 +5426,8 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
 
 <style id="xpft-mobile-primary-nav-v4">
 @media(max-width:800px){
+  #side nav .navSection summary,#side nav .navPinnedTitle{display:none!important}
+  #side nav #xpftMobileMoreButton{display:flex!important}
   #app{grid-template-columns:1fr!important;grid-template-rows:auto minmax(0,1fr)!important}
   #side{width:100%!important;max-height:none!important;min-height:0!important;order:0!important;padding:0!important;border-right:0!important;border-bottom:1px solid var(--line)!important}
   #side>header{display:none!important}
@@ -5447,7 +5449,7 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
   #xpftMobileMoreBackdrop{display:none;position:fixed;z-index:4999;inset:70px 0 0;background:#0007}
   #xpftMobileMoreBackdrop.open{display:block}
 }
-@media(min-width:801px){#xpftMobileMoreButton,#xpftMobileMorePanel,#xpftMobileMoreBackdrop{display:none!important}}
+@media(min-width:801px){#side nav #xpftMobileMoreButton,#xpftMobileMorePanel,#xpftMobileMoreBackdrop{display:none!important}}
 </style><script id="xpft-mobile-primary-nav-controller-v4">(function(){var side=document.getElementById('side'),nav=side&&side.querySelector('nav');if(!nav||document.getElementById('xpftMobileMoreButton'))return;var primary=['map','fleet','charts','flightboard','weather','log'];var labels={map:'Карта',fleet:'Ангар',charts:'Чарты',flightboard:'Табло рейсов',weather:'Центр брифинга',log:'Журнал полётов',dashboard:'Главная',simbrief:'SimBrief',live:'Текущий полёт',xp:'XP Карьера',profile:'Pilot Center',settings:'Настройки',navdata:'Navdata Center'};var groups=[['Планирование и навигация',['simbrief','live','navdata']],['Пилот',['dashboard','xp','profile']],['Система',['settings']]];var all=[].slice.call(nav.querySelectorAll('button[data-tab]'));all.forEach(function(b){var k=b.dataset.tab;b.classList.toggle('xpft-mobile-primary',primary.includes(k));b.classList.toggle('xpft-mobile-hidden',!primary.includes(k));if(labels[k])b.setAttribute('aria-label',labels[k]);});var more=document.createElement('button');more.type='button';more.id='xpftMobileMoreButton';more.textContent='Ещё';nav.appendChild(more);var back=document.createElement('div');back.id='xpftMobileMoreBackdrop';var panel=document.createElement('div');panel.id='xpftMobileMorePanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Остальные разделы');groups.forEach(function(g){var h=document.createElement('h3');h.textContent=g[0];panel.appendChild(h);var grid=document.createElement('div');grid.className='items';g[1].forEach(function(k){var b=document.createElement('button');b.type='button';b.dataset.tab=k;b.textContent=labels[k]||k;b.onclick=function(){if(window.xpftSafeNavigate)window.xpftSafeNavigate(k);else{var old=nav.querySelector('button[data-tab="'+k+'"]');if(old)old.click();}close();};grid.appendChild(b);});panel.appendChild(grid);});document.body.append(back,panel);function open(){panel.classList.add('open');back.classList.add('open');more.setAttribute('aria-expanded','true')}function close(){panel.classList.remove('open');back.classList.remove('open');more.setAttribute('aria-expanded','false')}more.onclick=function(){panel.classList.contains('open')?close():open()};back.onclick=close;document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});window.addEventListener('resize',function(){if(innerWidth>800)close()});})();</script>
 </body>
 </html>
