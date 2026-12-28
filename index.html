@@ -5296,7 +5296,7 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
       if(!Number.isFinite(Number(c.latitude))||!Number.isFinite(Number(c.longitude)))return;
       var fac=Number(c.facility),color=fac>=4&&fac<=6?'#8e9bff':'#42d8c1';
       var tag=L.marker([c.latitude,c.longitude],{icon:L.divIcon({className:'xpftPilotMarker',html:'<span class="xpftAtcTag">'+esc(c.callsign)+' · '+esc(c.frequency||'—')+'</span>',iconSize:[130,24],iconAnchor:[65,12]})});
-      tag.bindPopup('<div style="min-width:190px;color:#eaf2fc"><b>'+esc(c.callsign)+'</b><div>Частота: <b>'+esc(c.frequency||'—')+'</b></div><div style="font-size:10px;color:#9aadc2">Положение антенн ориентировочное</div></div>').addTo(layer);
+      var atis=(snapshot.atis||[]).filter(function(a){return String(a.callsign||'').toUpperCase().split(/[_-]/)[0]===String(c.callsign||'').toUpperCase().split(/[_-]/)[0];});var atisText=atis.map(function(a){return esc(a.callsign)+': '+esc(a.text||'ATIS text unavailable');}).join('<br>');tag.bindPopup('<div style="min-width:190px;color:#eaf2fc"><b>'+esc(c.callsign)+'</b><div>Частота: <b>'+esc(c.frequency||'—')+'</b></div>'+(atisText?'<div style="margin-top:7px;padding-top:7px;border-top:1px solid #34465b"><b>ATIS</b><br>'+atisText+'</div>':'')+'<div style="font-size:10px;color:#9aadc2;margin-top:6px">Положение антенн ориентировочное</div></div>').addTo(layer);
       var radius=num(c.visualRange,0);if(radius>0&&radius<=250)L.circle([c.latitude,c.longitude],{radius:radius*1852,color:color,weight:1.5,opacity:.48,fillColor:color,fillOpacity:.045,dashArray:'5 6'}).addTo(layer);
     });
     var count=visible.length,mode=snapshot.network||'OFFLINE',ok=mode!=='OFFLINE'&&!snapshot.error&&!snapshot.stale;
