@@ -1,0 +1,7 @@
+name = "xpft-aip-pdf-proxy"
+main = "workers/aip-pdf-proxy.js"
+compatibility_date = "2026-12-28"
+workers_dev = true
+
+[observability]
+enabled = true

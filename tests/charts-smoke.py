@@ -52,6 +52,9 @@ def main():
         }""")
         assert index["schemaVersion"] == 1, f"Unsupported charts index schema: {index}"
         assert any(item["icao"] == "VTSP" for item in index["airports"]), "VTSP missing from curated chart index"
+        omdb = next((item for item in index["airports"] if item["icao"] == "OMDB"), None)
+        assert omdb and len(omdb["charts"]) >= 8, "OMDB official chart set is missing or incomplete"
+        assert all(url.startswith("https://www.gcaa.gov.ae/") for url in [chart["url"] for chart in omdb["charts"]]), "OMDB chart URLs must stay on the official GCAA host"
 
         search_code(page, "VTSP")
         page.wait_for_selector("#xpftAirportChartArea:not([hidden])", timeout=15000)
@@ -75,13 +78,54 @@ def main():
         for code in GLOBAL_AIRPORTS:
             search_code(page, code)
 
+        search_code(page, "OMDB")
+        page.wait_for_selector("#xpftAirportChartArea:not([hidden])", timeout=15000)
+        page.wait_for_selector("#xpftAirportChartList [data-chart-ref]", timeout=15000)
+        assert page.locator("#xpftAirportChartList [data-chart-ref]").count() >= 8, "OMDB chart list did not render"
+        assert "проверки актуальности" in page.locator("#xpftChartSourceNote").inner_text().lower(), "OMDB cycle-review warning is missing"
+
         search_code(page, "EFHK")
         page.locator("#xpftAirportResults [data-xpft-airport-index]").first.click()
         page.wait_for_selector("#xpftApproachBrief details.xpftBriefDisclosure", timeout=60000)
         assert page.locator("#xpftAirportChartList").count() == 1, "Airport chart list controller is missing"
         assert not page_errors, "Uncaught browser errors: " + " | ".join(page_errors)
 
-        print("PASS: single charts controller, curated index, airport search, filters, embedded PDF.js viewer, worldwide search and eAIP selection.")
+        landing_save = page.evaluate("""async () => {
+            await new Promise((resolve, reject) => {
+                if (window.XPFTLandingAnalysis) return resolve();
+                const started = Date.now();
+                const timer = setInterval(() => {
+                    if (window.XPFTLandingAnalysis) { clearInterval(timer); resolve(); }
+                    else if (Date.now() - started > 10000) { clearInterval(timer); reject(new Error("landing-analysis.js did not load")); }
+                }, 50);
+            });
+            const key = "xpft_local_flights_v1";
+            const previous = localStorage.getItem(key);
+            const previousLanding = localStorage.getItem("skylog_direct_last_landing");
+            try {
+                const analysis = window.XPFTLandingAnalysis;
+                analysis.ingest({agl:1200,vs:-450,rawVs:-470,on_ground:false},"webapi_8086");
+                const id = analysis.ingest({agl:0,vs:-380,rawVs:-410,on_ground:true},"webapi_8086");
+                if (!id) throw new Error("touchdown transition did not create an analysis id");
+                const landing = {analysisId:id};
+                const flight = {id:"ci-landing-profile-save",landings:[landing]};
+                if (!xpftSaveLocalFlight(flight)) throw new Error("could not seed local flight archive");
+                xpftAttachLandingProfile(landing,id,flight.id);
+                await new Promise(resolve => setTimeout(resolve,3300));
+                const saved = xpftLocalFlights().find(item => item.id === flight.id);
+                const profile = saved && saved.landings && saved.landings[0] && saved.landings[0].profile;
+                return {saved:!!profile,points:profile && profile.points.length,hasAgl:!!(profile && profile.points.some(point => point.agl === 0)),hasVs:!!(profile && profile.points.some(point => point.vs === -410))};
+            } finally {
+                if (previous === null) localStorage.removeItem(key);
+                else localStorage.setItem(key,previous);
+                if (previousLanding === null) localStorage.removeItem("skylog_direct_last_landing");
+                else localStorage.setItem("skylog_direct_last_landing",previousLanding);
+            }
+        }""")
+        assert landing_save["saved"], f"Landing profile was not saved into the Journal archive: {landing_save}"
+        assert landing_save["hasAgl"] and landing_save["hasVs"], f"Saved landing profile lacks AGL/VS data: {landing_save}"
+
+        print("PASS: charts UI, worldwide airport search, PDF.js viewer, landing AGL/VS capture and Journal persistence.")
         browser.close()
 
 

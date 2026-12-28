@@ -7,6 +7,8 @@ const ALLOWED_HOSTS = new Set([
   'www.gcaa.gov.ae',
   'caica.ru',
   'www.caica.ru',
+  'aip.caica.ru',
+  'www.aip.caica.ru',
   'aeronav.faa.gov',
   'ead.eurocontrol.int',
   'www.ead.eurocontrol.int',
@@ -63,6 +65,7 @@ async function fetchValidated(url, method, range) {
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('Location');
         if (response.body) await response.body.cancel();
+        clearTimeout(timer);
         if (!location) return { error: [502, 'Redirect without Location'] };
         const next = validateUrl(new URL(location, current).toString());
         if (!next) return { error: [403, 'Redirect target is not allowlisted HTTPS'] };
@@ -121,13 +124,15 @@ export default {
 
     const range = request.headers.get('Range');
     // A single byte range only. Reject multi-range requests to keep validation predictable.
-    if (range && !/^bytes=\d+-\d*$/.test(range)) return errorResponse(416, 'Only one byte range is supported');
+    if (range && !/^bytes=(?:\d+-\d*|-\d+)$/.test(range)) return errorResponse(416, 'Only one byte range is supported');
 
-    const fetched = await fetchValidated(target, request.method, range);
+    // Fetch and validate the complete PDF once. Apply Range locally afterwards so
+    // the %PDF- signature is always checked against byte zero and Content-Range is exact.
+    const fetched = await fetchValidated(target, request.method, null);
     if (fetched.error) return errorResponse(fetched.error[0], fetched.error[1]);
 
     const { response, controller, timer } = fetched;
-    if (response.status !== 200 && response.status !== 206) {
+    if (response.status !== 200) {
       clearTimeout(timer);
       if (response.body) await response.body.cancel();
       return errorResponse(response.status, 'Upstream HTTP ' + response.status);
@@ -175,15 +180,21 @@ export default {
     headers.set('Cache-Control', 'public, max-age=3600');
     headers.set('Accept-Ranges', 'bytes');
     if (range) {
-      const match = range.match(/^bytes=(\\d*)-(\\d*)$/);
+      const match = range.match(/^bytes=(\d*)-(\d*)$/);
       const total = result.bytes.byteLength;
       let start, end;
       if (match[1] === '') {
         const suffix = Number(match[2]);
-        if (!suffix) return errorResponse(416, 'Invalid suffix byte range');
-        start = Math.max(0, total - suffix); end = total - 1;
+        if (!Number.isSafeInteger(suffix) || suffix <= 0) {
+          headers.set('Content-Range', 'bytes */' + total);
+          return new Response(null, { status: 416, headers });
+        }
+        start = Math.max(0, total - suffix);
+        end = total - 1;
       } else {
-        start = Number(match[1]); end = match[2] === '' ? total - 1 : Math.min(Number(match[2]), total - 1);
+        start = Number(match[1]);
+        end = match[2] === '' ? total - 1 : Number(match[2]);
+        end = Math.min(end, total - 1);
       }
       if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= total || start > end) {
         headers.set('Content-Range', 'bytes */' + total);
