@@ -12,11 +12,11 @@ async def main():
         page.on("pageerror", lambda error: page_errors.append(str(error)))
 
         await page.route("**/vatsim-data.json", lambda route: route.fulfill(
-            status=200, content_type="application/json",
+            status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"},
             body='{"pilots":[{"cid":12345,"callsign":"TEST123","name":"Smoke Test","latitude":30,"longitude":10,"altitude":12000,"groundspeed":250,"heading":90,"squawk":"1234","flight_plan":{"departure":"UUEE","arrival":"ULLI","aircraft":"B738","route":"TEST"}}],"controllers":[],"atis":[]}'
         ))
         await page.route("**/transceivers-data.json", lambda route: route.fulfill(
-            status=200, content_type="application/json", body="[]"
+            status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body="[]"
         ))
         await page.route("**/whazzup", lambda route: route.fulfill(
             status=200, content_type="application/json",
