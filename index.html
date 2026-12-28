@@ -1688,7 +1688,7 @@ let xpftBaseControl = L.control.layers({
   'Esri World Street': esriMap
 }, null, { collapsed: true }).addTo(map);
 const layerToggle=xpftBaseControl.getContainer().querySelector('.leaflet-control-layers-toggle');
-if(layerToggle){layerToggle.textContent='▤';layerToggle.setAttribute('aria-label','Выбор карты');layerToggle.title='Выбор карты';layerToggle.style.backgroundImage='none';layerToggle.style.display='grid';layerToggle.style.placeItems='center';layerToggle.style.fontSize='18px';layerToggle.style.textDecoration='none';}
+if(layerToggle){layerToggle.textContent='▤';layerToggle.setAttribute('aria-label','Выбор карты');layerToggle.title='Выбор карты';layerToggle.style.backgroundImage='none';layerToggle.style.display='grid';layerToggle.style.placeItems='center';layerToggle.style.fontSize='18px';layerToggle.style.textDecoration='none';layerToggle.style.textIndent='0';layerToggle.style.color='#dce6ef';layerToggle.style.lineHeight='36px';layerToggle.style.textAlign='center';layerToggle.style.width='36px';layerToggle.style.height='36px';}
 
 // ------- SimBrief import and route overlay
 const sbRouteLayer = L.layerGroup().addTo(map);
