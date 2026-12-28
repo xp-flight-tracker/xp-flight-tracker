@@ -92,6 +92,7 @@ def main():
             });
             const key = "xpft_local_flights_v1";
             const previous = localStorage.getItem(key);
+            const previousLanding = localStorage.getItem("skylog_direct_last_landing");
             try {
                 const analysis = window.XPFTLandingAnalysis;
                 analysis.ingest({agl:1200,vs:-450,rawVs:-470,on_ground:false},"webapi_8086");
@@ -108,6 +109,8 @@ def main():
             } finally {
                 if (previous === null) localStorage.removeItem(key);
                 else localStorage.setItem(key,previous);
+                if (previousLanding === null) localStorage.removeItem("skylog_direct_last_landing");
+                else localStorage.setItem("skylog_direct_last_landing",previousLanding);
             }
         }""")
         assert landing_save["saved"], f"Landing profile was not saved into the Journal archive: {landing_save}"
