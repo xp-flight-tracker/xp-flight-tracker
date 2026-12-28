@@ -24,7 +24,7 @@
     const pilots = payload.pilots.filter(p => p && validCoord(p.latitude, p.longitude)).map(p => ({
       id: String(p.cid ?? p.callsign ?? ''), callsign: clean(p.callsign), name: clean(p.name), cid: p.cid ?? null,
       latitude: Number(p.latitude), longitude: Number(p.longitude), altitude: numberOrNull(p.altitude),
-      groundspeed: numberOrNull(p.groundspeed), heading: numberOrNull(p.heading), departure: clean(p.flight_plan && p.flight_plan.departure), squawk: clean(p.flight_plan && p.flight_plan.squawk), route: clean(p.flight_plan && p.flight_plan.route),
+      groundspeed: numberOrNull(p.groundspeed), heading: numberOrNull(p.heading), departure: clean(p.flight_plan && p.flight_plan.departure), squawk: clean(p.squawk), route: clean(p.flight_plan && p.flight_plan.route),
       arrival: clean(p.flight_plan && p.flight_plan.arrival), aircraft: clean(p.flight_plan && p.flight_plan.aircraft), network: 'VATSIM', type: 'pilot'
     }));
     const controllers = payload.controllers.filter(c => c && clean(c.callsign)).map(c => ({
