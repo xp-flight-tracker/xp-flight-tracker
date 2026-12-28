@@ -1,0 +1,80 @@
+name: Live network feed check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'feature/**'
+    paths:
+      - 'live-network.js'
+      - 'live-network.test.js'
+      - 'index.html'
+      - 'charts-briefing.js'
+      - '.github/workflows/live-network-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate live-network module and tests
+        run: |
+          node --check live-network.js
+          node --check live-network.test.js
+          node --check charts-briefing.js
+          node live-network.test.js
+
+      - name: Probe public feed endpoints and CORS headers
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Use the actual GitHub Pages origin. CORS is origin-specific.
+          ORIGIN="https://xp-flight-tracker.github.io"
+          check_feed() {
+            local name="$1"
+            local url="$2"
+            local headers
+            local status
+            local allow_origin
+
+            echo "::group::${name}"
+            headers="$(mktemp)"
+            status="$(curl --location --silent --show-error \
+              --connect-timeout 10 --max-time 30 \
+              --dump-header "$headers" --output /dev/null \
+              --write-out '%{http_code}' \
+              --header "Origin: $ORIGIN" "$url")"
+
+            cat "$headers"
+            allow_origin="$(awk 'BEGIN{IGNORECASE=1} /^Access-Control-Allow-Origin:/ {gsub("\\r",""); sub(/^[^:]*:[[:space:]]*/, ""); value=$0} END{print value}' "$headers")"
+            rm -f "$headers"
+
+            echo "HTTP status: $status"
+            echo "Access-Control-Allow-Origin: ${allow_origin:-<missing>}"
+
+            if [[ "$status" != "200" ]]; then
+              echo "::error::${name}: expected HTTP 200, got $status"
+              return 1
+            fi
+            if [[ "$allow_origin" != "*" && "$allow_origin" != "$ORIGIN" ]]; then
+              echo "::error::${name}: CORS header does not allow $ORIGIN"
+              return 1
+            fi
+            echo "::endgroup::"
+          }
+
+          check_feed "VATSIM pilots" "https://data.vatsim.net/v3/vatsim-data.json"
+          check_feed "VATSIM transceivers" "https://data.vatsim.net/v3/transceivers-data.json"
+          check_feed "IVAO whazzup" "https://api.ivao.aero/v2/tracker/whazzup"

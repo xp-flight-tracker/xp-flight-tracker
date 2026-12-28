@@ -1655,6 +1655,9 @@ refreshFleetSelect();
 // ------- карта
 const map = L.map('map', { zoomControl: true, worldCopyJump: true }).setView([30, 10], 3);
 window.__xpftMap=map;
+// Isolated layer for external VATSIM/IVAO traffic; never shares route or airport layers.
+const xpftLiveNetworkLayer = L.layerGroup().addTo(map);
+window.__xpftLiveNetworkLayer = xpftLiveNetworkLayer;
 // OSM airport-detail tiles + a key-free dark variant using CSS color filtering.
 // Both use the same OSM source, so airport layout detail remains available in either mode.
 const airportMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -4359,7 +4362,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  });
  if(!supported){scan.textContent='Режим установки файлов доступен в актуальном Google Chrome или Edge на macOS. Safari не поддерживает нужный выбор и запись папки.';}
 })();
-</script><script>window.__XPFT_CHARTS_MANAGED = true;</script><script src="./charts-briefing.js?v=15"></script>
+</script><script src="./live-network.js?v=1"></script><script>if(window.XPFTLiveNetwork&&!window.XPFTLiveNetworkClient)window.XPFTLiveNetworkClient=window.XPFTLiveNetwork.createLiveNetwork();</script><script>window.__XPFT_CHARTS_MANAGED = true;</script><script src="./charts-briefing.js?v=15"></script>
 <style id="xpft-guest-invite-style">
 #xpftGuestInvite{position:fixed;z-index:9998;right:22px;bottom:22px;width:min(390px,calc(100vw - 28px));padding:17px 18px;border:1px solid rgba(76,201,240,.42);border-radius:15px;background:linear-gradient(145deg,#14243a,#0b1728);box-shadow:0 14px 44px rgba(0,0,0,.42);color:#e6edf7;display:none}
 #xpftGuestInvite b{display:block;font-size:14px;margin-bottom:5px}#xpftGuestInvite p{margin:0 0 12px;color:#a9bad0;font-size:12px;line-height:1.5}#xpftGuestInvite .xpftGuestActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#xpftGuestInvite button{border:1px solid #35627c;border-radius:9px;padding:9px 12px;background:#17334a;color:#eaf8ff;font-weight:700;cursor:pointer}#xpftGuestInvite button:last-child{background:transparent;border-color:#35465d;color:#a9bad0}
@@ -5253,12 +5256,20 @@ button:focus-visible{outline:2px solid rgba(76,201,240,.75);outline-offset:2px}
   control.onAdd=function(){
     var box=L.DomUtil.create('div','leaflet-bar xpftTrafficControl');
     box.style.cssText='background:#111c2b;color:#e8f0fb;border:1px solid #31445e;border-radius:10px;padding:9px 11px;font:12px/1.4 system-ui;box-shadow:0 4px 16px #0006;min-width:178px';
-    box.innerHTML='<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:750"><input id="xpftTrafficEnabled" type="checkbox" checked style="accent-color:#36c7e8;width:15px;height:15px"> Показывать меня на карте</label><div id="xpftTrafficStatus" style="margin-top:5px;color:#91a4bb">Live Traffic · ожидание входа</div>';
+    box.innerHTML='<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:750"><input id="xpftTrafficEnabled" type="checkbox" checked style="accent-color:#36c7e8;width:15px;height:15px"> Показывать меня на карте</label><div id="xpftTrafficStatus" style="margin-top:5px;color:#91a4bb">Live Traffic · ожидание входа</div><label style="display:block;margin-top:9px;color:#a9bdd3;font-size:10px">СЕТЬ ОНЛАЙН</label><select id="xpftNetworkMode" style="width:100%;margin-top:4px;padding:6px;border-radius:7px;background:#18283b;color:#e8f0fb;border:1px solid #31445e"><option value="OFFLINE">Офлайн</option><option value="VATSIM">VATSIM</option><option value="IVAO">IVAO</option></select><div id="xpftNetworkMapStatus" style="margin-top:5px;color:#91a4bb;font-size:10px">Онлайн-трафик выключен</div>'
     L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box);
     return box;
   };
   control.addTo(map);
-  var toggle=document.getElementById('xpftTrafficEnabled'),status=document.getElementById('xpftTrafficStatus');
+  var networkMode=document.getElementById('xpftNetworkMode'),networkMapStatus=document.getElementById('xpftNetworkMapStatus');
+function drawNetworkSnapshot(snapshot){
+ var layer=window.__xpftLiveNetworkLayer;if(!layer)return;layer.clearLayers();
+ var visiblePilots=snapshot.pilots||[];var liveClient=window.XPFTLiveNetworkClient;if(liveClient&&map.getBounds){var center=map.getCenter(),bounds=map.getBounds(),radius=Math.max(map.distance(center,bounds.getNorthEast()),map.distance(center,bounds.getSouthWest()))/1852;visiblePilots=liveClient.getPilotsWithinRadius(center.lat,center.lng,Math.max(1,radius));}visiblePilots.forEach(function(p){if(!Number.isFinite(Number(p.latitude))||!Number.isFinite(Number(p.longitude)))return;var icon=L.divIcon({className:'xpft-live-pilot-icon',html:'<div style="width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#10283a;border:1px solid #49c8f0;color:#8de5ff">✈</div>',iconSize:[25,25],iconAnchor:[12,12]});L.marker([p.latitude,p.longitude],{icon:icon,title:p.callsign||'Online pilot'}).bindPopup('<b>'+esc(p.callsign||'—')+'</b><br>'+esc(p.network||'')+'<br>'+esc(p.departure||'—')+' → '+esc(p.arrival||'—')).addTo(layer);});
+ (snapshot.controllers||[]).forEach(function(c){if(!Number.isFinite(Number(c.latitude))||!Number.isFinite(Number(c.longitude)))return;L.circleMarker([c.latitude,c.longitude],{radius:7,color:'#f4c76a',weight:2,fillColor:'#f4c76a',fillOpacity:.9}).bindPopup('<b>'+esc(c.callsign||'ATC')+'</b><br>'+esc(c.frequency||'')+'<br><small>Позиция антенн приблизительная</small>').addTo(layer);var radius=Number(c.visualRange);if(Number.isFinite(radius)&&radius>0&&radius<=250)L.circle([c.latitude,c.longitude],{radius:radius*1852,color:'#f4c76a',weight:1,dashArray:'4 5',fillOpacity:.025}).bindTooltip('Ориентировочный радиус видимости · '+Math.round(radius)+' NM').addTo(layer);});
+ if(networkMode)networkMode.value=snapshot.network||'OFFLINE';if(networkMapStatus)networkMapStatus.textContent=(snapshot.network||'OFFLINE')+' · '+visiblePilots.length+' бортов на карте · '+(snapshot.controllers||[]).length+' УВД'+(snapshot.stale?' · данные устарели':'')+(snapshot.degraded?' · неполные данные':'')+(snapshot.error?' · ошибка сети':'');
+}
+var liveClient=window.XPFTLiveNetworkClient;if(liveClient){liveClient.subscribe(drawNetworkSnapshot);map.on('moveend zoomend',function(){drawNetworkSnapshot(liveClient.getStatus());});if(networkMode)networkMode.addEventListener('change',function(){var mode=networkMode.value;window.__xpftLiveNetworkLayer.clearLayers();liveClient.setNetwork(mode);if(networkMapStatus)networkMapStatus.textContent=mode==='OFFLINE'?'Онлайн-трафик выключен':'Подключение '+mode+'…';});}
+var toggle=document.getElementById('xpftTrafficEnabled'),status=document.getElementById('xpftTrafficStatus');
   function say(t){if(status)status.textContent=t;}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function airport(v){if(!v)return '—';if(typeof v==='string')return v;return v.icao||v.code||v.name||'—';}
