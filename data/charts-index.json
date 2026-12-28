@@ -23,7 +23,7 @@
       "name": "UAE GCAA AIP",
       "kind": "official-eAIP",
       "status": "cycle-review-required",
-      "notes": "Curated chart PDFs are available in the index; the stored 26 NOV 2026 effective cycle must be revalidated before operational use."
+      "notes": "The curated PDFs are from AIRAC 12/2026 effective 26 NOV 2026. UAE AIC 05/2026 lists AIRAC 13/2026 effective 24 DEC 2026; direct current-cycle chart PDFs have not yet been verified. Keep this set flagged for cycle review and do not present it as current."
     },
     {
       "id": "caica-russia",
