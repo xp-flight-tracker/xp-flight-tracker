@@ -33,14 +33,28 @@ async def main():
             "() => window.XPFTLiveNetworkClient && window.XPFTLiveNetworkClient.getStatus().network === 'VATSIM'",
             timeout=10000
         )
-        await page.wait_for_selector('#map .leaflet-marker-icon[title="TEST123"]', timeout=10000)
+        await page.wait_for_function(
+            "() => window.XPFTLiveNetworkClient.getStatus().pilots.some(p => p.callsign === 'TEST123')",
+            timeout=10000
+        )
+        await page.wait_for_function(
+            "() => window.__xpftLiveNetworkLayer && window.__xpftLiveNetworkLayer.getLayers().length === 1",
+            timeout=10000
+        )
 
         await hud.locator('button[data-mode="IVAO"]').click()
         await page.wait_for_function(
             "() => window.XPFTLiveNetworkClient && window.XPFTLiveNetworkClient.getStatus().network === 'IVAO'",
             timeout=10000
         )
-        await page.wait_for_selector('#map .leaflet-marker-icon[title="IVAO123"]', timeout=10000)
+        await page.wait_for_function(
+            "() => window.XPFTLiveNetworkClient.getStatus().pilots.some(p => p.callsign === 'IVAO123')",
+            timeout=10000
+        )
+        await page.wait_for_function(
+            "() => window.__xpftLiveNetworkLayer && window.__xpftLiveNetworkLayer.getLayers().length === 1",
+            timeout=10000
+        )
 
         await hud.locator('button[data-mode="OFFLINE"]').click()
         await page.wait_for_function(
