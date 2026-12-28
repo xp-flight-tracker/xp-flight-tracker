@@ -13,14 +13,14 @@ async def main():
 
         await page.route("**/vatsim-data.json", lambda route: route.fulfill(
             status=200, content_type="application/json",
-            body='{"pilots":[],"controllers":[],"atis":[]}'
+            body='{"pilots":[{"cid":12345,"callsign":"TEST123","name":"Smoke Test","latitude":30,"longitude":10,"altitude":12000,"groundspeed":250,"heading":90,"squawk":"1234","flight_plan":{"departure":"UUEE","arrival":"ULLI","aircraft":"B738","route":"TEST"}}],"controllers":[],"atis":[]}'
         ))
         await page.route("**/transceivers-data.json", lambda route: route.fulfill(
             status=200, content_type="application/json", body="[]"
         ))
         await page.route("**/whazzup", lambda route: route.fulfill(
             status=200, content_type="application/json",
-            body='{"clients":{"pilots":[],"atcs":[]}}'
+            body='{"clients":{"pilots":[{"id":67890,"callsign":"IVAO123","name":"IVAO Smoke","lastTrack":{"latitude":30,"longitude":10,"altitude":14000,"groundSpeed":260,"heading":180,"transponder":"4321"},"flightPlan":{"departureId":"UUEE","arrivalId":"ULLI","aircraftId":"B738"}}],"atcs":[]}}'
         ))
 
         await page.goto(BASE_URL, wait_until="domcontentloaded")
@@ -35,6 +35,11 @@ async def main():
                 "window.XPFTLiveNetworkClient.getStatus().network === mode",
                 arg=mode, timeout=10000
             )
+
+        await page.wait_for_selector('#map .leaflet-marker-icon[title="TEST123"]', timeout=10000)
+        await hud.locator('button[data-mode="IVAO"]').click()
+        await page.wait_for_selector('#map .leaflet-marker-icon[title="IVAO123"]', timeout=10000)
+        await hud.locator('button[data-mode="OFFLINE"]').click()
 
         assert await hud.locator('button[data-mode="VATSIM"]').is_visible()
         assert await hud.locator('button[data-mode="IVAO"]').is_visible()
