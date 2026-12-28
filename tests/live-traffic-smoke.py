@@ -19,7 +19,7 @@ async def main():
             status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body="[]"
         ))
         await page.route("**/whazzup", lambda route: route.fulfill(
-            status=200, content_type="application/json",
+            status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"},
             body='{"clients":{"pilots":[{"id":67890,"callsign":"IVAO123","name":"IVAO Smoke","lastTrack":{"latitude":30,"longitude":10,"altitude":14000,"groundSpeed":260,"heading":180,"transponder":"4321"},"flightPlan":{"departureId":"UUEE","arrivalId":"ULLI","aircraftId":"B738"}}],"atcs":[]}}'
         ))
 
