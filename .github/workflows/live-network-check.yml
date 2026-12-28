@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - 'feature/**'
+      - 'feat/**'
     paths:
       - 'live-network.js'
       - 'live-network.test.js'
