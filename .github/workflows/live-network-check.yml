@@ -8,6 +8,8 @@ on:
     paths:
       - 'live-network.js'
       - 'live-network.test.js'
+      - 'index.html'
+      - 'charts-briefing.js'
       - '.github/workflows/live-network-check.yml'
 
 permissions:
@@ -30,6 +32,7 @@ jobs:
         run: |
           node --check live-network.js
           node --check live-network.test.js
+          node --check charts-briefing.js
           node live-network.test.js
 
       - name: Probe public feed endpoints and CORS headers
