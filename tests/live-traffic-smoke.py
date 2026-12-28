@@ -28,18 +28,25 @@ async def main():
         hud = page.locator("#map .xpftNetHud")
         await hud.wait_for(state="visible", timeout=15000)
 
-        for mode in ("VATSIM", "IVAO", "OFFLINE"):
-            await hud.locator(f'button[data-mode="{mode}"]').click()
-            await page.wait_for_function(
-                "(mode) => window.XPFTLiveNetworkClient && "
-                "window.XPFTLiveNetworkClient.getStatus().network === mode",
-                arg=mode, timeout=10000
-            )
-
+        await hud.locator('button[data-mode="VATSIM"]').click()
+        await page.wait_for_function(
+            "() => window.XPFTLiveNetworkClient && window.XPFTLiveNetworkClient.getStatus().network === 'VATSIM'",
+            timeout=10000
+        )
         await page.wait_for_selector('#map .leaflet-marker-icon[title="TEST123"]', timeout=10000)
+
         await hud.locator('button[data-mode="IVAO"]').click()
+        await page.wait_for_function(
+            "() => window.XPFTLiveNetworkClient && window.XPFTLiveNetworkClient.getStatus().network === 'IVAO'",
+            timeout=10000
+        )
         await page.wait_for_selector('#map .leaflet-marker-icon[title="IVAO123"]', timeout=10000)
+
         await hud.locator('button[data-mode="OFFLINE"]').click()
+        await page.wait_for_function(
+            "() => window.XPFTLiveNetworkClient && window.XPFTLiveNetworkClient.getStatus().network === 'OFFLINE'",
+            timeout=10000
+        )
 
         assert await hud.locator('button[data-mode="VATSIM"]').is_visible()
         assert await hud.locator('button[data-mode="IVAO"]').is_visible()
