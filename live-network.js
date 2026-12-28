@@ -84,6 +84,26 @@
       return airport === code || callsign.startsWith(`${code}_`) || callsign.startsWith(`${code}-`);
     });
   }
+  function haversineNm(lat1, lon1, lat2, lon2) {
+    const toRad = value => value * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 3440.065 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function getAirportServices(icao, data) {
+    const source = data || {};
+    const controllers = filterByIcao(source.controllers || [], icao);
+    const atis = filterByIcao(source.atis || [], icao);
+    return { controllers, atis };
+  }
+  function getPilotsWithinRadius(lat, lon, radiusNm, pilots) {
+    if (!validCoord(lat, lon)) throw new RangeError('Center coordinates must be valid latitude/longitude');
+    const radius = Number(radiusNm);
+    if (!Number.isFinite(radius) || radius < 0) throw new RangeError('Radius must be a non-negative number of nautical miles');
+    if (!Array.isArray(pilots)) return [];
+    return pilots.filter(p => p && validCoord(p.latitude, p.longitude) &&
+      haversineNm(Number(lat), Number(lon), Number(p.latitude), Number(p.longitude)) <= radius);
+  }
   function createLiveNetwork(options) {
     const opts = options || {};
     const fetchImpl = opts.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
@@ -92,7 +112,7 @@
     const timers = opts.timers || { setInterval, clearInterval, setTimeout, clearTimeout };
     const doc = opts.document || (typeof document !== 'undefined' ? document : null);
     let network = 'OFFLINE', timer = null, inFlight = false, generation = 0, controller = null, listeners = new Set();
-    let snapshot = { network, pilots: [], controllers: [], atis: [], fetchedAt: null, stale: true, error: null };
+    let snapshot = { network, pilots: [], controllers: [], atis: [], fetchedAt: null, stale: true, error: null, degraded: false, degradedReason: null };
     let lastSuccess = 0;
     function emit() { const value = getStatus(false); for (const fn of [...listeners]) { try { fn(value); } catch (e) { /* listener isolation */ } } }
     function getStatus(sync = true) {
@@ -125,12 +145,12 @@
           ]);
           if (results[0].status !== 'fulfilled') throw results[0].reason;
           next = normalizeVatsim(results[0].value, results[1].status === 'fulfilled' ? results[1].value : null);
-          if (results[1].status === 'rejected') next.transceiversError = String(results[1].reason && results[1].reason.message || results[1].reason);
+          if (results[1].status === 'rejected') { next.transceiversError = String(results[1].reason && results[1].reason.message || results[1].reason); next.degraded = true; next.degradedReason = 'VATSIM transceivers unavailable: ' + next.transceiversError; }
         } else {
           next = normalizeIvao(await fetchWithTimeout(ENDPOINTS.ivaoWhazzup, localController.signal));
         }
         if (run !== generation || localController.signal.aborted) return getStatus();
-        lastSuccess = Date.now(); snapshot = { ...next, stale: false, error: null }; emit();
+        lastSuccess = Date.now(); snapshot = { ...next, stale: false, error: null, degraded: !!next.degraded, degradedReason: next.degradedReason || null }; emit();
       } catch (error) {
         if (run === generation && !(localController.signal.aborted && error && error.name !== 'TimeoutError')) {
           snapshot = { ...snapshot, network, stale: !lastSuccess || Date.now() - lastSuccess > intervalMs * 2, error: String(error && error.message || error) }; emit();
@@ -158,12 +178,12 @@
       if (!['OFFLINE', 'VATSIM', 'IVAO'].includes(next)) throw new RangeError('Network must be OFFLINE, VATSIM or IVAO');
       if (next === network) return getStatus();
       stop(); network = next; lastSuccess = 0;
-      snapshot = { network, pilots: [], controllers: [], atis: [], fetchedAt: null, stale: true, error: null };
+      snapshot = { network, pilots: [], controllers: [], atis: [], fetchedAt: null, stale: true, error: null, degraded: false, degradedReason: null };
       emit();
       if (next !== 'OFFLINE') start();
       return getStatus();
     }
-    return { start, stop, poll, pollNow: poll, setNetwork, subscribe, getStatus, getSnapshot: () => getStatus(), endpoints: ENDPOINTS };
+    return { start, stop, poll, pollNow: poll, setNetwork, subscribe, getStatus, getSnapshot: () => getStatus(), getAirportServices: icao => getAirportServices(icao, getStatus(false)), getPilotsWithinRadius: (lat, lon, radiusNm) => getPilotsWithinRadius(lat, lon, radiusNm, getStatus(false).pilots), endpoints: ENDPOINTS };
   }
-  return { ENDPOINTS, DEFAULT_INTERVAL, DEFAULT_TIMEOUT, validCoord, filterByIcao, normalizeVatsim, normalizeIvao, createLiveNetwork };
+  return { ENDPOINTS, DEFAULT_INTERVAL, DEFAULT_TIMEOUT, validCoord, filterByIcao, getAirportServices, getPilotsWithinRadius, haversineNm, normalizeVatsim, normalizeIvao, createLiveNetwork };
 });
