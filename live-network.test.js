@@ -1,4 +1,5 @@
 'use strict';
+// CI trigger: exercise current live network, briefing and map integration.
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
