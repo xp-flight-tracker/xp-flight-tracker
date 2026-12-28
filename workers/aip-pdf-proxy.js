@@ -65,6 +65,7 @@ async function fetchValidated(url, method, range) {
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('Location');
         if (response.body) await response.body.cancel();
+        clearTimeout(timer);
         if (!location) return { error: [502, 'Redirect without Location'] };
         const next = validateUrl(new URL(location, current).toString());
         if (!next) return { error: [403, 'Redirect target is not allowlisted HTTPS'] };
@@ -179,7 +180,7 @@ export default {
     headers.set('Cache-Control', 'public, max-age=3600');
     headers.set('Accept-Ranges', 'bytes');
     if (range) {
-      const match = range.match(/^bytes=(\\d*)-(\\d*)$/);
+      const match = range.match(/^bytes=(\d*)-(\d*)$/);
       const total = result.bytes.byteLength;
       let start, end;
       if (match[1] === '') {
