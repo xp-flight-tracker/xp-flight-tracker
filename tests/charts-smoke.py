@@ -52,6 +52,9 @@ def main():
         }""")
         assert index["schemaVersion"] == 1, f"Unsupported charts index schema: {index}"
         assert any(item["icao"] == "VTSP" for item in index["airports"]), "VTSP missing from curated chart index"
+        omdb = next((item for item in index["airports"] if item["icao"] == "OMDB"), None)
+        assert omdb and len(omdb["charts"]) >= 8, "OMDB official chart set is missing or incomplete"
+        assert all(url.startswith("https://www.gcaa.gov.ae/") for url in [chart["url"] for chart in omdb["charts"]]), "OMDB chart URLs must stay on the official GCAA host"
 
         search_code(page, "VTSP")
         page.wait_for_selector("#xpftAirportChartArea:not([hidden])", timeout=15000)
@@ -74,6 +77,12 @@ def main():
 
         for code in GLOBAL_AIRPORTS:
             search_code(page, code)
+
+        search_code(page, "OMDB")
+        page.wait_for_selector("#xpftAirportChartArea:not([hidden])", timeout=15000)
+        page.wait_for_selector("#xpftAirportChartList [data-chart-ref]", timeout=15000)
+        assert page.locator("#xpftAirportChartList [data-chart-ref]").count() >= 8, "OMDB chart list did not render"
+        assert "проверки актуальности" in page.locator("#xpftChartSourceNote").inner_text().lower(), "OMDB cycle-review warning is missing"
 
         search_code(page, "EFHK")
         page.locator("#xpftAirportResults [data-xpft-airport-index]").first.click()
