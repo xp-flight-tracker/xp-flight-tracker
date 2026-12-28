@@ -4,7 +4,6 @@
   if (root) root.XPFTLiveNetwork = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-
   const ENDPOINTS = Object.freeze({
     vatsimData: 'https://data.vatsim.net/v3/vatsim-data.json',
     vatsimTransceivers: 'https://data.vatsim.net/v3/transceivers-data.json',
@@ -12,7 +11,7 @@
   });
   const DEFAULT_INTERVAL = 20000;
   const DEFAULT_TIMEOUT = 12000;
-  const validCoord = (lat, lon) => Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) && Number(lat) >= -90 && Number(lat) <= 90 && Number(lon) >= -180 && Number(lon) <= 180;
+  const validCoord = (lat, lon) => lat !== null && lat !== undefined && lat !== '' && lon !== null && lon !== undefined && lon !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) && Number(lat) >= -90 && Number(lat) <= 90 && Number(lon) >= -180 && Number(lon) <= 180;
   const clean = value => typeof value === 'string' ? value.trim() : '';
   const numberOrNull = value => Number.isFinite(Number(value)) && value !== null && value !== '' ? Number(value) : null;
   const parseJson = async response => {
@@ -37,7 +36,10 @@
       if (!Array.isArray(transceiversPayload)) throw new TypeError('Invalid VATSIM transceivers feed');
       for (const item of transceiversPayload) {
         if (!item || !clean(item.callsign) || !Array.isArray(item.transceivers)) continue;
-        const points = item.transceivers.filter(t => t && validCoord(t.latitude, t.longitude)).map(t => ({ latitude: Number(t.latitude), longitude: Number(t.longitude), height: numberOrNull(t.height), frequency: clean(t.frequency) }));
+        const points = item.transceivers.filter(t => t && validCoord(t.latDeg, t.lonDeg)).map(t => ({
+          latitude: Number(t.latDeg), longitude: Number(t.lonDeg), heightMslM: numberOrNull(t.heightMslM),
+          heightAglM: numberOrNull(t.heightAglM), frequencyHz: numberOrNull(t.frequency)
+        }));
         if (points.length) antennaByCallsign.set(clean(item.callsign), points);
       }
     }
@@ -45,11 +47,14 @@
       const points = antennaByCallsign.get(controller.callsign) || [];
       if (points.length) {
         controller.antennas = points;
-        controller.latitude = points[0].latitude;
-        controller.longitude = points[0].longitude;
+        controller.latitude = points.reduce((sum, point) => sum + point.latitude, 0) / points.length;
+        controller.longitude = points.reduce((sum, point) => sum + point.longitude, 0) / points.length;
       }
     }
-    const atis = payload.atis.filter(a => a && clean(a.callsign)).map(a => ({ id: String(a.cid ?? a.callsign), callsign: clean(a.callsign), frequency: clean(a.frequency), text: Array.isArray(a.text_atis) ? a.text_atis.join(' ') : clean(a.text_atis), network: 'VATSIM', type: 'atis' }));
+    const atis = payload.atis.filter(a => a && clean(a.callsign)).map(a => ({
+      id: String(a.cid ?? a.callsign), callsign: clean(a.callsign), frequency: clean(a.frequency),
+      text: Array.isArray(a.text_atis) ? a.text_atis.join(' ') : clean(a.text_atis), network: 'VATSIM', type: 'atis'
+    }));
     return { pilots, controllers, atis, network: 'VATSIM', fetchedAt: Date.now() };
   }
   function normalizeIvao(payload) {
@@ -60,8 +65,9 @@
     const pilots = pilotsRaw.filter(p => p && p.lastTrack && validCoord(p.lastTrack.latitude, p.lastTrack.longitude)).map(p => ({
       id: String(p.id ?? p.userId ?? p.callsign ?? ''), callsign: clean(p.callsign), name: clean(p.name), cid: p.id ?? p.userId ?? null,
       latitude: Number(p.lastTrack.latitude), longitude: Number(p.lastTrack.longitude), altitude: numberOrNull(p.lastTrack.altitude),
-      groundspeed: numberOrNull(p.lastTrack.groundSpeed), heading: numberOrNull(p.lastTrack.heading), departure: clean(p.flightPlan && p.flightPlan.departureId),
-      arrival: clean(p.flightPlan && p.flightPlan.arrivalId), aircraft: clean(p.flightPlan && p.flightPlan.aircraftId), network: 'IVAO', type: 'pilot'
+      groundspeed: numberOrNull(p.lastTrack.groundSpeed), heading: numberOrNull(p.lastTrack.heading),
+      departure: clean(p.flightPlan && p.flightPlan.departureId), arrival: clean(p.flightPlan && p.flightPlan.arrivalId),
+      aircraft: clean(p.flightPlan && p.flightPlan.aircraftId), network: 'IVAO', type: 'pilot'
     }));
     const controllers = controllersRaw.filter(c => c && clean(c.callsign)).map(c => ({
       id: String(c.id ?? c.callsign), callsign: clean(c.callsign), name: clean(c.name), cid: c.id ?? null,
@@ -113,7 +119,10 @@
       try {
         let next;
         if (network === 'VATSIM') {
-          const results = await Promise.allSettled([fetchWithTimeout(ENDPOINTS.vatsimData, localController.signal), fetchWithTimeout(ENDPOINTS.vatsimTransceivers, localController.signal)]);
+          const results = await Promise.allSettled([
+            fetchWithTimeout(ENDPOINTS.vatsimData, localController.signal),
+            fetchWithTimeout(ENDPOINTS.vatsimTransceivers, localController.signal)
+          ]);
           if (results[0].status !== 'fulfilled') throw results[0].reason;
           next = normalizeVatsim(results[0].value, results[1].status === 'fulfilled' ? results[1].value : null);
           if (results[1].status === 'rejected') next.transceiversError = String(results[1].reason && results[1].reason.message || results[1].reason);
@@ -129,10 +138,31 @@
       } finally { if (run === generation) { inFlight = false; controller = null; } }
       return getStatus();
     }
-    function start() { if (timer || network === 'OFFLINE') return; if (doc) doc.addEventListener('visibilitychange', onVisibility); poll(); timer = timers.setInterval(() => { if (!doc || !doc.hidden) poll(); }, intervalMs); }
-    function stop() { if (timer) timers.clearInterval(timer); timer = null; if (doc) doc.removeEventListener('visibilitychange', onVisibility); generation++; if (controller) controller.abort(new Error('Manually cancelled')); controller = null; inFlight = false; }
+    function start() {
+      if (timer || network === 'OFFLINE') return;
+      if (doc) doc.addEventListener('visibilitychange', onVisibility);
+      poll();
+      timer = timers.setInterval(() => { if (!doc || !doc.hidden) poll(); }, intervalMs);
+    }
+    function stop() {
+      if (timer) timers.clearInterval(timer);
+      timer = null;
+      if (doc) doc.removeEventListener('visibilitychange', onVisibility);
+      generation++;
+      if (controller) controller.abort(new Error('Manually cancelled'));
+      controller = null; inFlight = false;
+    }
     function onVisibility() { if (doc && !doc.hidden && network !== 'OFFLINE') poll(); }
-    function setNetwork(value) { const next = String(value || 'OFFLINE').toUpperCase(); if (!['OFFLINE', 'VATSIM', 'IVAO'].includes(next)) throw new RangeError('Network must be OFFLINE, VATSIM or IVAO'); if (next === network) return getStatus(); stop(); network = next; lastSuccess = 0; snapshot = { network, pilots: [], controllers: [], atis: [], fetchedAt: null, stale: true, error: null }; emit(); if (next !== 'OFFLINE') start(); return getStatus(); }
+    function setNetwork(value) {
+      const next = String(value || 'OFFLINE').toUpperCase();
+      if (!['OFFLINE', 'VATSIM', 'IVAO'].includes(next)) throw new RangeError('Network must be OFFLINE, VATSIM or IVAO');
+      if (next === network) return getStatus();
+      stop(); network = next; lastSuccess = 0;
+      snapshot = { network, pilots: [], controllers: [], atis: [], fetchedAt: null, stale: true, error: null };
+      emit();
+      if (next !== 'OFFLINE') start();
+      return getStatus();
+    }
     return { start, stop, poll, pollNow: poll, setNetwork, subscribe, getStatus, getSnapshot: () => getStatus(), endpoints: ENDPOINTS };
   }
   return { ENDPOINTS, DEFAULT_INTERVAL, DEFAULT_TIMEOUT, validCoord, filterByIcao, normalizeVatsim, normalizeIvao, createLiveNetwork };
