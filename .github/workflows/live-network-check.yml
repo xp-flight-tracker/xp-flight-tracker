@@ -6,10 +6,12 @@ on:
     branches:
       - 'feature/**'
       - 'feat/**'
+      - 'fix/**'
     paths:
       - 'live-network.js'
       - 'live-network.test.js'
       - 'index.html'
+      - 'tests/live-traffic-smoke.py'
       - 'charts-briefing.js'
       - '.github/workflows/live-network-check.yml'
 
@@ -28,6 +30,25 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Install Playwright for map UI smoke test
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Serve XP Flight Tracker for browser smoke test
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/xpft-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8000/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/xpft-http.log
+          exit 1
+      - name: Verify live traffic map UI in Chromium
+        env:
+          XPFT_BASE_URL: http://127.0.0.1:8000/
+        run: python tests/live-traffic-smoke.py
 
       - name: Validate live-network module and tests
         run: |
