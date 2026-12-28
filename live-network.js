@@ -24,7 +24,7 @@
     const pilots = payload.pilots.filter(p => p && validCoord(p.latitude, p.longitude)).map(p => ({
       id: String(p.cid ?? p.callsign ?? ''), callsign: clean(p.callsign), name: clean(p.name), cid: p.cid ?? null,
       latitude: Number(p.latitude), longitude: Number(p.longitude), altitude: numberOrNull(p.altitude),
-      groundspeed: numberOrNull(p.groundspeed), heading: numberOrNull(p.heading), departure: clean(p.flight_plan && p.flight_plan.departure),
+      groundspeed: numberOrNull(p.groundspeed), heading: numberOrNull(p.heading), departure: clean(p.flight_plan && p.flight_plan.departure), squawk: clean(p.flight_plan && p.flight_plan.squawk), route: clean(p.flight_plan && p.flight_plan.route),
       arrival: clean(p.flight_plan && p.flight_plan.arrival), aircraft: clean(p.flight_plan && p.flight_plan.aircraft), network: 'VATSIM', type: 'pilot'
     }));
     const controllers = payload.controllers.filter(c => c && clean(c.callsign)).map(c => ({
@@ -67,7 +67,7 @@
       id: String(p.id ?? p.userId ?? p.callsign ?? ''), callsign: clean(p.callsign), name: clean(p.name), cid: p.id ?? p.userId ?? null,
       latitude: Number(p.lastTrack.latitude), longitude: Number(p.lastTrack.longitude), altitude: numberOrNull(p.lastTrack.altitude),
       groundspeed: numberOrNull(p.lastTrack.groundSpeed), heading: numberOrNull(p.lastTrack.heading),
-      departure: clean(p.flightPlan && p.flightPlan.departureId), arrival: clean(p.flightPlan && p.flightPlan.arrivalId),
+      departure: clean(p.flightPlan && p.flightPlan.departureId), squawk: clean(p.lastTrack && p.lastTrack.transponder), arrival: clean(p.flightPlan && p.flightPlan.arrivalId),
       aircraft: clean(p.flightPlan && p.flightPlan.aircraftId), network: 'IVAO', type: 'pilot'
     }));
     const controllers = controllersRaw.filter(c => c && clean(c.callsign)).map(c => ({
