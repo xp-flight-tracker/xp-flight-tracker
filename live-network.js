@@ -11,6 +11,7 @@
   });
   const DEFAULT_INTERVAL = 20000;
   const DEFAULT_TIMEOUT = 12000;
+  // Keep network selectors pure and independent from the map/briefing presentation.
   const validCoord = (lat, lon) => lat !== null && lat !== undefined && lat !== '' && lon !== null && lon !== undefined && lon !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) && Number(lat) >= -90 && Number(lat) <= 90 && Number(lon) >= -180 && Number(lon) <= 180;
   const clean = value => typeof value === 'string' ? value.trim() : '';
   const numberOrNull = value => Number.isFinite(Number(value)) && value !== null && value !== '' ? Number(value) : null;
