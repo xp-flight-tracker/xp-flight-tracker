@@ -6,10 +6,12 @@ on:
     branches:
       - 'feature/**'
       - 'feat/**'
+      - 'fix/**'
     paths:
       - 'live-network.js'
       - 'live-network.test.js'
       - 'index.html'
+      - 'tests/live-traffic-smoke.py'
       - 'charts-briefing.js'
       - '.github/workflows/live-network-check.yml'
 
