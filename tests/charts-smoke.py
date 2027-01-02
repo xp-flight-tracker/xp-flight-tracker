@@ -66,9 +66,17 @@ def main():
         page.locator('#xpftChartFilters [data-chart-filter="all"]').click()
         page.locator("#xpftAirportChartList [data-chart-ref]").first.click()
         page.wait_for_selector("#xpftChartPdfViewer:not([hidden])", timeout=10000)
-        page.wait_for_function(
-            "() => !!document.querySelector('#xpftPdfCanvas') || !!document.querySelector('#xpftChartPdfViewer .xpftPdfEmpty')",
-            timeout=30000,
+        # A visible error panel is NOT a successful PDF preview. Require a rendered,
+        # non-zero canvas so this smoke test cannot pass while charts are still broken.
+        page.wait_for_selector("#xpftPdfCanvas", state="visible", timeout=60000)
+        canvas_size = page.locator("#xpftPdfCanvas").evaluate(
+            "(canvas) => ({width: canvas.width, height: canvas.height})"
+        )
+        assert canvas_size["width"] > 0 and canvas_size["height"] > 0, (
+            f"PDF.js created an empty canvas: {canvas_size}"
+        )
+        assert not page.locator("#xpftChartPdfViewer .xpftPdfError").count(), (
+            "PDF viewer displayed an error instead of rendering the selected chart"
         )
         assert not page.locator("#xpftChartOpenOriginal").count(), "Charts should remain inside the tracker, not expose an external chart link"
 
