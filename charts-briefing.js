@@ -420,7 +420,7 @@
   async function loadChartPdfCascade(pdfUrl){
     if(activePdfAbortController)activePdfAbortController.abort();
     const master=new AbortController();activePdfAbortController=master;
-    const attempts=[{label:'Прямое подключение',url:pdfUrl,timeout:4500}];
+    const attempts=[{label:'Прямое подключение',url:pdfUrl,timeout:15000}];
     // Bridge is deliberately omitted until its plugin advertises a real, tested PDF-proxy capability.
     const workerBase=String(window.XPFT_AIP_PROXY_URL||localStorage.getItem('xpft_aip_proxy_url')||'').trim();
     if(workerBase){
