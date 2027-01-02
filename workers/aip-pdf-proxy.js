@@ -123,7 +123,9 @@ export default {
     // A single byte range only. Reject multi-range requests to keep validation predictable.
     if (range && !/^bytes=\d+-\d*$/.test(range)) return errorResponse(416, 'Only one byte range is supported');
 
-    const fetched = await fetchValidated(target, request.method, range);
+    // Fetch the complete, signature-checkable PDF upstream. Apply Range locally below;
+    // forwarding a Range upstream makes the returned 206 body fail the %PDF- check.
+    const fetched = await fetchValidated(target, request.method, null);
     if (fetched.error) return errorResponse(fetched.error[0], fetched.error[1]);
 
     const { response, controller, timer } = fetched;
