@@ -36,7 +36,7 @@
   async function loadStaticChartsIndex(){
     if(STATIC_CHARTS_INDEX.length)return STATIC_CHARTS_INDEX;
     if(staticChartsIndexPromise)return staticChartsIndexPromise;
-    staticChartsIndexPromise=fetch('./data/charts-index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
+    staticChartsIndexPromise=fetch('./data/charts-index.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
       if(!data||data.schemaVersion!==1||!Array.isArray(data.airports))throw new Error('Invalid charts-index schema');
       const categoryAliases={airport:'aerodrome',ground:'taxi',aerodrome:'aerodrome',taxi:'taxi',sid:'sid',star:'star',approach:'approach'};
       STATIC_CHARTS_INDEX=data.airports.filter(a=>a&&/^[A-Z0-9]{4}$/.test(String(a.icao||''))&&Array.isArray(a.charts)).map(a=>({...a,charts:a.charts.map(c=>({...c,type:categoryAliases[String(c.type||'').toLowerCase()]||'approach'}))}));
@@ -90,7 +90,7 @@
   async function loadAirportIndex() {
     if (airportIndex) return airportIndex;
     if (airportIndexPromise) return airportIndexPromise;
-    airportIndexPromise = fetchCsv(AIRPORTS_URLS, 'no-cache').then((csv) => {
+    airportIndexPromise = fetchCsv(AIRPORTS_URLS, 'force-cache').then((csv) => {
       const lines=csv.split(/\r?\n/), headers=csvRow(lines.shift()).map(x=>x.trim()), idx=Object.fromEntries(headers.map((h,i)=>[h,i]));
       const val=(row,key)=>(row[idx[key]]||'').trim(); const rows=[];
       for(const line of lines){
@@ -361,12 +361,31 @@
     const zoomOut=document.createElement('button');zoomOut.type='button';zoomOut.className='settingAction';zoomOut.textContent='−';zoomOut.title='Уменьшить';
     const zoomIn=document.createElement('button');zoomIn.type='button';zoomIn.className='settingAction';zoomIn.textContent='+';zoomIn.title='Увеличить';
     const rotate=document.createElement('button');rotate.type='button';rotate.className='settingAction';rotate.textContent='↻';rotate.title='Повернуть на 90°';
+    const fitPage=document.createElement('button');fitPage.type='button';fitPage.className='settingAction';fitPage.textContent='Вписать';fitPage.title='Показать всю страницу';
+    const fitWidth=document.createElement('button');fitWidth.type='button';fitWidth.className='settingAction';fitWidth.textContent='По ширине';fitWidth.title='Подогнать по ширине';
+    const fullscreen=document.createElement('button');fullscreen.type='button';fullscreen.className='settingAction';fullscreen.textContent='⛶';fullscreen.title='На весь экран';
     const dark=document.createElement('button');dark.type='button';dark.className='settingAction';dark.textContent='☾';dark.title='Ночной режим';
-    viewerToolbar.append(pageLabel,zoomOut,zoomIn,rotate,dark);
+    viewerToolbar.append(pageLabel,fitPage,fitWidth,zoomOut,zoomIn,rotate,fullscreen,dark);
     zoomOut.addEventListener('click',()=>changePdfView({scale:-0.15}));
     zoomIn.addEventListener('click',()=>changePdfView({scale:0.15}));
     rotate.addEventListener('click',()=>changePdfView({rotation:90}));
+    fitPage.addEventListener('click',()=>fitPdfPage('page'));
+    fitWidth.addEventListener('click',()=>fitPdfPage('width'));
+    fullscreen.addEventListener('click',async()=>{
+      try{
+        if(document.fullscreenElement===viewerFrame){await document.exitFullscreen();}
+        else if(viewerFrame.requestFullscreen){await viewerFrame.requestFullscreen();}
+        else{viewerFrame.classList.toggle('xpftViewerFullscreen');}
+        setTimeout(()=>fitPdfPage('page'),120);
+      }catch(error){viewerFrame.classList.toggle('xpftViewerFullscreen');setTimeout(()=>fitPdfPage('page'),120);}
+    });
     dark.addEventListener('click',()=>changePdfView({dark:true}));
+    viewerFrame.addEventListener('wheel',event=>{
+      if(!pdfDocument||(!event.ctrlKey&&!event.metaKey))return;
+      event.preventDefault();
+      changePdfView({scale:event.deltaY<0?.15:-.15});
+    },{passive:false});
+    document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement===viewerFrame)setTimeout(()=>fitPdfPage('page'),120);});
     viewerFrame.append(viewerToolbar);
     if(viewer)viewerFrame.append(viewer);
     const briefing=document.createElement('div');briefing.id='xpftApproachBrief';briefing.className='xpftApproachBrief';briefing.innerHTML='<div class="chartsEmpty">Выбери аэропорт, чтобы открыть схемы и подготовить брифинг.</div>';
@@ -502,6 +521,7 @@
       pdfDocument=doc;pdfPageNumber=1;pdfScale=1;pdfRotation=0;pdfDark=false;
       root.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
       await drawPdfPage();
+      fitPdfPage('page');
     }catch(error){
       if(error&&error.name==='AbortError')return;
       const details=error&&Array.isArray(error.details)?'<ul>'+error.details.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>':'';
@@ -529,10 +549,23 @@
   }
   function changePdfView(change){
     if(!pdfDocument)return;
-    if(change.scale)pdfScale=Math.max(.45,Math.min(2.6,pdfScale+change.scale));
+    if(change.scale)pdfScale=Math.max(.3,Math.min(6,pdfScale+change.scale));
     if(change.rotation)pdfRotation=(pdfRotation+change.rotation)%360;
     if(change.dark!==undefined)pdfDark=!pdfDark;
     drawPdfPage().catch(error=>console.warn('[XPFT charts] PDF render failed',error));
+  }
+  async function fitPdfPage(mode='page'){
+    if(!pdfDocument)return;
+    const root=$('xpftChartPdfViewer'),wrap=root&&root.querySelector('.xpftPdfCanvasWrap');
+    if(!wrap)return;
+    const page=await pdfDocument.getPage(pdfPageNumber);
+    const base=page.getViewport({scale:1,rotation:pdfRotation});
+    const availableWidth=Math.max(240,wrap.clientWidth-32);
+    const availableHeight=Math.max(240,wrap.clientHeight-32);
+    const widthScale=availableWidth/base.width;
+    const pageScale=Math.min(widthScale,availableHeight/base.height);
+    pdfScale=Math.max(.3,Math.min(6,mode==='width'?widthScale:pageScale));
+    await drawPdfPage();
   }
   let localChartObjectUrl=null;
   function bindLocalPdfUpload() {
@@ -551,7 +584,7 @@
       pdfDocument=await pdfjs.getDocument({data:buffer}).promise;
       pdfPageNumber=1;pdfScale=1;pdfRotation=0;pdfDark=false;
       viewer.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
-      viewer.hidden=false;await drawPdfPage();
+      viewer.hidden=false;await drawPdfPage();fitPdfPage('page');
       const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;
       const title=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),name=$('xpftChartPdfName');
       if(title)title.textContent=file.name;
@@ -659,6 +692,12 @@
       #tab-charts .chartsViewerHead b{font-size:15px}
       #tab-charts .chartsPdfViewer{height:calc(100vh - 330px);min-height:440px;max-height:850px;margin:0;border-radius:10px}
       #tab-charts .xpftViewerToolbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+      #tab-charts .xpftViewerToolbar{gap:6px;flex-wrap:wrap;align-items:center}
+      #tab-charts .xpftViewerFrame:fullscreen{position:fixed;inset:0;z-index:2147483000;background:#0b111a;padding:12px;display:flex;flex-direction:column;overflow:hidden}
+      #tab-charts .xpftViewerFrame:fullscreen #xpftChartPdfViewer{height:auto;max-height:none;min-height:0;flex:1}
+      #tab-charts .xpftViewerFrame:fullscreen .xpftPdfCanvasWrap{height:100%;min-height:0}
+      #tab-charts .xpftViewerFrame.xpftViewerFullscreen{position:fixed;inset:0;z-index:2147483000;background:#0b111a;padding:12px;display:flex;flex-direction:column;overflow:auto}
+      #tab-charts .xpftViewerFrame.xpftViewerFullscreen #xpftChartPdfViewer{height:calc(100vh - 76px);max-height:none}
       #tab-charts .xpftViewerToolbar a{font-size:11px;padding:7px 10px}
       #tab-charts .xpftApproachBrief{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:14px}
       #tab-charts .xpftBriefTop{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
