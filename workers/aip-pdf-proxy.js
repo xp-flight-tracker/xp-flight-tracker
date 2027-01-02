@@ -127,7 +127,7 @@ export default {
     if (fetched.error) return errorResponse(fetched.error[0], fetched.error[1]);
 
     const { response, controller, timer } = fetched;
-    if (response.status !== 200 && response.status !== 206) {
+    if (response.status !== 200) {
       clearTimeout(timer);
       if (response.body) await response.body.cancel();
       return errorResponse(response.status, 'Upstream HTTP ' + response.status);
