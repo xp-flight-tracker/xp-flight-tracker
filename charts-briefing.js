@@ -30,6 +30,7 @@
     return FAA_DTPP_URL+'results/?cycle='+faaCycleCode()+'&ident='+encodeURIComponent(code);
   }
   const CHARTFOX_URL = 'https://chartfox.org/';
+  const CAI_RUSSIA_INDEX_URL = 'https://www.caica.ru/ProcedureList/book/eng/index.html';
   let STATIC_CHARTS_INDEX=[];
   let CHART_PROVIDER_STATUS=[];
   let staticChartsIndexPromise=null;
@@ -283,6 +284,16 @@
     const code=airportCode(a);
     const curated=STATIC_CHARTS_INDEX.find(x=>x.icao===code);
     if(curated){a.charts=curated.charts;a.cycle=curated.cycle;a.effective=curated.effective;a.source=curated.source;a.providerId=curated.providerId;return;}
+    // CAI publishes airport-specific RNAV procedure-coding pages. Link out only:
+    // its licence prohibits copying, storing, or redistributing the product without written permission.
+    if(String(a.country||'').toUpperCase()==='RU'&&/^[A-Z]{4}$/.test(code)){
+      a.providerId='caica-russia';
+      a.source=CAI_RUSSIA_INDEX_URL;
+      a.charts=[{ref:code+' · CAI RNAV data',title:'RNAV · официальные таблицы кодирования процедур',type:'airport',url:'https://www.caica.ru/ProcedureList/book/eng/'+code.toLowerCase()+'.html',externalPage:true,externalKind:'procedure-data'}];
+      a.cycle='CAI · актуальность отдельных процедур сверять по AIRAC';
+      a.effective='24 DEC 2026 · дата продукта';
+      return;
+    }
     if(code==='EFHK'&&!a.charts.length){
       const base='https://www.ais.fi/eaip/006-2026_2026_11_26/eAIP/';
       a.charts=[
@@ -317,7 +328,7 @@
     if(area)area.hidden=false;
     if(heading)heading.textContent=(a.name||code)+' · '+code;
     const provider=CHART_PROVIDER_STATUS.find(p=>p.id===a.providerId);
-    if(note)note.textContent=a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · дата выпуска '+a.effective:'')+'. '+(provider&&provider.status==='cycle-review-required'?'ВНИМАНИЕ: цикл требует проверки актуальности. ':'')+'Перед использованием сверяй действующий AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
+    if(note)note.textContent=a.providerId==='caica-russia'?'Найден официальный внешний источник CAI: таблицы кодирования RNAV, не PDF-карты. '+(a.effective||'')+'. CAI запрещает копирование и распространение продукта без письменного разрешения; XP Flight Tracker открывает оригинальную страницу источника. Обязательно сверяй действующий AIP и NOTAM.':a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · дата выпуска '+a.effective:'')+'. '+(provider&&provider.status==='cycle-review-required'?'ВНИМАНИЕ: цикл требует проверки актуальности. ':'')+'Перед использованием сверяй действующий AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
     if(viewer){viewer.hidden=true;viewer.innerHTML='<div class="xpftPdfEmpty">Выбери схему из списка.</div>';viewer.classList.remove('night');const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=true;}
     chartFilter='all';
     document.querySelectorAll('#xpftChartFilters [data-chart-filter]').forEach(b=>b.classList.toggle('active',b.dataset.chartFilter==='all'));
@@ -501,7 +512,8 @@
     const root=$('xpftChartPdfViewer');if(!root)return;
     root.hidden=false;
     if(externalPage){
-      root.innerHTML='<div class="xpftPdfEmpty"><b>Это страница eAIP, а не PDF-файл.</b><p>Для встроенного просмотра нужен прямой PDF-документ.</p>'+originalPdfLink(url,'Открыть официальный eAIP')+'<p>Можно перетащить сюда скачанный PDF-файл.</p></div>';
+      const isProcedureData=String(url||'').includes('/ProcedureList/');
+      root.innerHTML='<div class="xpftPdfEmpty"><b>'+(isProcedureData?'Это официальная веб-страница таблиц RNAV, а не графическая карта PDF.':'Это страница eAIP, а не PDF-файл.')+'</b><p>'+(isProcedureData?'CAI публикует данные кодирования процедур отдельно от графических карт. Открывается оригинальная страница источника; содержимое не копируется в XP Flight Tracker.':'Для встроенного просмотра нужен прямой PDF-документ.')+'</p>'+originalPdfLink(url,isProcedureData?'Открыть официальный источник CAI':'Открыть официальный eAIP')+'</div>';
       return;
     }
     root.innerHTML='<div class="xpftPdfEmpty">Загружаю PDF…</div>';
