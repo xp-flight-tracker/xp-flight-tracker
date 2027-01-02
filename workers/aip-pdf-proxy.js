@@ -62,6 +62,7 @@ async function fetchValidated(url, method, range) {
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('Location');
         if (response.body) await response.body.cancel();
+        clearTimeout(timer);
         if (!location) return { error: [502, 'Redirect without Location'] };
         const next = validateUrl(new URL(location, current).toString());
         if (!next) return { error: [403, 'Redirect target is not allowlisted HTTPS'] };
@@ -120,7 +121,7 @@ export default {
 
     const range = request.headers.get('Range');
     // A single byte range only. Reject multi-range requests to keep validation predictable.
-    if (range && !/^bytes=\d+-\d*$/.test(range)) return errorResponse(416, 'Only one byte range is supported');
+    if (range && !/^bytes=(?:\d+-\d*|-\d+)$/.test(range)) return errorResponse(416, 'Only one byte range is supported');
 
     const fetched = await fetchValidated(target, request.method, range);
     if (fetched.error) return errorResponse(fetched.error[0], fetched.error[1]);
