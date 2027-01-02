@@ -30,13 +30,14 @@
     return FAA_DTPP_URL+'results/?cycle='+faaCycleCode()+'&ident='+encodeURIComponent(code);
   }
   const CHARTFOX_URL = 'https://chartfox.org/';
+  const CAI_RUSSIA_INDEX_URL = 'https://www.caica.ru/ProcedureList/book/eng/index.html';
   let STATIC_CHARTS_INDEX=[];
   let CHART_PROVIDER_STATUS=[];
   let staticChartsIndexPromise=null;
   async function loadStaticChartsIndex(){
     if(STATIC_CHARTS_INDEX.length)return STATIC_CHARTS_INDEX;
     if(staticChartsIndexPromise)return staticChartsIndexPromise;
-    staticChartsIndexPromise=fetch('./data/charts-index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
+    staticChartsIndexPromise=fetch('./data/charts-index.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(data=>{
       if(!data||data.schemaVersion!==1||!Array.isArray(data.airports))throw new Error('Invalid charts-index schema');
       const categoryAliases={airport:'aerodrome',ground:'taxi',aerodrome:'aerodrome',taxi:'taxi',sid:'sid',star:'star',approach:'approach'};
       STATIC_CHARTS_INDEX=data.airports.filter(a=>a&&/^[A-Z0-9]{4}$/.test(String(a.icao||''))&&Array.isArray(a.charts)).map(a=>({...a,charts:a.charts.map(c=>({...c,type:categoryAliases[String(c.type||'').toLowerCase()]||'approach'}))}));
@@ -90,7 +91,7 @@
   async function loadAirportIndex() {
     if (airportIndex) return airportIndex;
     if (airportIndexPromise) return airportIndexPromise;
-    airportIndexPromise = fetchCsv(AIRPORTS_URLS, 'no-cache').then((csv) => {
+    airportIndexPromise = fetchCsv(AIRPORTS_URLS, 'force-cache').then((csv) => {
       const lines=csv.split(/\r?\n/), headers=csvRow(lines.shift()).map(x=>x.trim()), idx=Object.fromEntries(headers.map((h,i)=>[h,i]));
       const val=(row,key)=>(row[idx[key]]||'').trim(); const rows=[];
       for(const line of lines){
@@ -204,15 +205,48 @@
     return best;
   }
   function scoreAirport(a,runways,weather,chartCount) {
-    const factors=[]; let score=0; let available=0;
-    const elevation=Number(a.elevation);
-    if(Number.isFinite(elevation)){available++;if(elevation>=8000){score+=3;factors.push(['Высота аэродрома ≥ 8 000 ft','+3']);}else if(elevation>=5000){score+=2;factors.push(['Высота аэродрома ≥ 5 000 ft','+2']);}}
-    if(runways.length){available++;const longest=Math.max(...runways.map(r=>m(r.lengthFt)));if(longest>0){if(longest<1500){score+=3;factors.push(['Самая длинная ВПП менее 1 500 м','+3']);}else if(longest<2000){score+=2;factors.push(['Самая длинная ВПП менее 2 000 м','+2']);}else if(longest<2400){score+=1;factors.push(['Самая длинная ВПП менее 2 400 м','+1']);}}
-      if(runways.some(r=>!['ASP','CON','ASPH','CONC','BIT','PEM'].includes(String(r.surface).toUpperCase()))){score+=1;factors.push(['Есть ВПП с покрытием, отличным от асфальта/бетона','+1']);}}
-    if(weather&&weather.decoded){available++;const cat=String(weather.decoded.flightCategory||'').toUpperCase();if(cat==='LIFR'){score+=3;factors.push(['Погодная категория LIFR','+3']);}else if(cat==='IFR'){score+=2;factors.push(['Погодная категория IFR','+2']);}else if(cat==='MVFR'){score+=1;factors.push(['Погодная категория MVFR','+1']);}
-      const best=bestWindRunway(runways,weather.decoded.wind||{});if(best){if(best.cross>=20){score+=2;factors.push(['Расчётный боковой ветер ≥ 20 kt к наиболее подходящему направлению','+2']);}else if(best.cross>=15){score+=1;factors.push(['Расчётный боковой ветер 15–19 kt','+1']);}}}
+    const factors=[];let score=0,available=0;
+    const d=weather&&weather.decoded;
+    if(!d)return {score:null,available:0,factors:[['Актуальный декодированный METAR не получен','оценка недоступна']],status:'no-weather'};
+    const observed=Date.parse(weather.observedAt||'');
+    const ageMinutes=Number.isFinite(observed)?(Date.now()-observed)/60000:null;
+    if(ageMinutes!==null&&(ageMinutes>120||ageMinutes< -10))return {score:null,available:0,factors:[['METAR устарел или имеет некорректное время наблюдения','оценка недоступна']],status:'stale'};
+    available++;
+    const cat=String(d.flightCategory||'').toUpperCase();
+    if(cat==='LIFR'){score+=5;factors.push(['Текущая категория LIFR','+5']);}
+    else if(cat==='IFR'){score+=4;factors.push(['Текущая категория IFR','+4']);}
+    else if(cat==='MVFR'){score+=2;factors.push(['Текущая категория MVFR','+2']);}
+    else if(cat==='VFR'){factors.push(['Текущая категория VFR','0']);}
+    else factors.push(['Категория полёта не определена в METAR','не оценено']);
+    const vis=d.visibility&&Number(d.visibility.meters);
+    if(Number.isFinite(vis)){
+      if(vis<800){score+=3;factors.push(['Фактическая видимость менее 800 м','+3']);}
+      else if(vis<1500){score+=2;factors.push(['Фактическая видимость 800–1 499 м','+2']);}
+      else if(vis<5000){score+=1;factors.push(['Фактическая видимость 1 500–4 999 м','+1']);}
+    }
+    const clouds=Array.isArray(d.clouds)?d.clouds:[];
+    const ceilingLayers=clouds.filter(c=>['BKN','OVC','VV'].includes(String(c.quantity||'').toUpperCase())&&Number.isFinite(Number(c.heightFt)));
+    if(ceilingLayers.length){
+      const ceiling=Math.min(...ceilingLayers.map(c=>Number(c.heightFt)));
+      if(ceiling<500){score+=3;factors.push(['Фактический потолок ниже 500 ft','+3']);}
+      else if(ceiling<1000){score+=2;factors.push(['Фактический потолок 500–999 ft','+2']);}
+      else if(ceiling<3000){score+=1;factors.push(['Фактический потолок 1 000–2 999 ft','+1']);}
+    }
+    const wind=d.wind||{};
+    const speed=Number(wind.speedKt),gust=Number(wind.gustKt);
+    const effectiveSpeed=Number.isFinite(gust)&&gust>0?gust:speed;
+    const best=bestWindRunway(runways,{...wind,speedKt:effectiveSpeed});
+    if(best){
+      if(best.cross>=25){score+=3;factors.push(['Расчётный боковой ветер с учётом порывов ≥ 25 kt','+3']);}
+      else if(best.cross>=20){score+=2;factors.push(['Расчётный боковой ветер с учётом порывов 20–24 kt','+2']);}
+      else if(best.cross>=15){score+=1;factors.push(['Расчётный боковой ветер с учётом порывов 15–19 kt','+1']);}
+      if(best.head<0)factors.push(['Ветер с попутной составляющей на выбранном направлении','внимание']);
+    } else if(Number.isFinite(speed)&&speed>=20)factors.push(['Сильный ветер; направление или данные ВПП недостаточны для расчёта боковой составляющей','проверить']);
+    if(Number.isFinite(gust)&&Number.isFinite(speed)&&gust-speed>=10){score+=1;factors.push(['Порывы превышают устойчивый ветер на 10 kt и более','+1']);}
+    const raw=String(weather.raw||'').toUpperCase();
+    if(/\b(TS|TSRA|SHRA|FZRA|FZDZ|SN|SG|GR|GS|PL|FC|SQ)\b/.test(raw)){score+=1;factors.push(['В METAR указаны осадки или опасные явления погоды','+1']);}
     if(chartCount>0){const approaches=(selectedAirport&&selectedAirport.charts||[]).filter(c=>c.type==='approach');if(approaches.some(c=>/RNP.*AR|AR\)/i.test(c.title)))factors.push(['В каталоге есть RNP AR-процедура: возможны специальные требования к допуску','инфо']);}
-    return {score:Math.min(10,score),available,factors};
+    return {score:Math.min(10,score),available,factors,status:'live',ageMinutes};
   }
   async function fetchWeather(icao,force) {
     if(!/^[A-Z0-9]{4}$/.test(icao))return null;
@@ -243,8 +277,8 @@
   function renderBriefing(a,runways,weatherData) {
     const host=$('xpftApproachBrief');if(!host)return;
     const code=airportCode(a);const liveClient=window.XPFTLiveNetworkClient;const liveStatus=liveClient?liveClient.getStatus():null;const liveServices=liveClient?liveClient.getAirportServices(code):{controllers:[],atis:[]};const metar=weatherData&&weatherData.metar;const taf=weatherData&&weatherData.taf;const info=weatherLabel(metar);const score=scoreAirport(a,runways,metar,(a.charts||[]).length);const best=bestWindRunway(runways,metar&&metar.decoded&&metar.decoded.wind||{});
-    const badge=score.available<2?'Недостаточно данных':score.score>=6?'Повышенное внимание':score.score>=3?'Умеренная сложность':'Низкая по доступным факторам';
-    const scoreColor=score.available<2?'neutral':score.score>=6?'high':score.score>=3?'mid':'low';
+    const badge=score.status==='stale'?'METAR устарел':score.status!=='live'?'Нет актуальной погоды':score.score>=7?'Сложные погодные условия':score.score>=4?'Повышенное внимание':score.score>=2?'Умеренные ограничения':'Благоприятнее по текущему METAR';
+    const scoreColor=score.status!=='live'?'neutral':score.score>=7?'high':score.score>=4?'mid':score.score>=2?'mid':'low';
     const runwayHtml=runways.length?runways.slice().sort((x,y)=>y.lengthFt-x.lengthFt).map(r=>'<div class="xpftRunwayRow"><b>'+esc([r.low,r.high].filter(Boolean).join(' / ')||'ВПП')+'</b><span>'+fmt(m(r.lengthFt))+' × '+fmt(m(r.widthFt))+' м</span><small>'+esc(r.surface)+' · '+(r.lighted?'светосистема указана':'без отметки о светосистеме')+'</small></div>').join(''):'<div class="hint">Сведения о ВПП для этого кода не найдены в текущем наборе OurAirports.</div>';
     const factorHtml=score.factors.length?score.factors.map(f=>'<div class="xpftFactor"><span>'+esc(f[0])+'</span><b>'+esc(f[1])+'</b></div>').join(''):'<div class="hint">По имеющимся данным выраженные факторы сложности не выявлены. Это не означает, что заход простой или безопасный.</div>';
     const metarHtml=metar?'<div class="xpftWxTile"><b>'+esc(info.catLabel)+'</b><span>METAR '+esc(info.observed)+'</span><div>Ветер: '+esc(info.windText)+' · Видимость: '+esc(info.vis)+'</div><div>Облака: '+esc(info.clouds)+' · QNH: '+esc(info.qnh)+' · T: '+esc(info.temp)+'</div><code>'+esc(metar.raw||'')+'</code></div>':'<div class="hint">METAR сейчас недоступен для этого аэропорта. Это не равно отсутствию погодных ограничений.</div>';
@@ -252,7 +286,7 @@
     const elevation=Number.isFinite(Number(a.elevation))?fmt(a.elevation)+' ft MSL':'—';
     const bestHtml=best?'<div class="xpftFactor"><span>Направление с наименьшей расчётной составляющей бокового ветра</span><b>'+esc(best.id||'ВПП')+' · '+fmt(best.heading)+'°T · '+fmt(best.cross)+' kt</b></div><div class="hint">Это геометрический расчёт по направлениям ВПП. Фактическая ВПП в использовании и ограничения конкретного самолёта неизвестны.</div>':'';
     const charts=(a.charts||[]);const countApproach=charts.filter(c=>c.type==='approach').length;
-    host.innerHTML='<details class="xpftBriefDisclosure"><summary><span><b>Брифинг · '+esc(code)+'</b><small>'+esc(a.name)+' · '+esc(info.catLabel)+'</small></span><span class="xpftBriefDisclosureArrow">⌄</span></summary><div class="xpftBriefDisclosureBody"><div class="xpftBriefTop"><div><span class="xpftEyebrow">AIRPORT APPROACH BRIEFING</span><h3>'+esc(a.name)+' · '+esc(code)+'</h3><small>'+esc([a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(', '))+' · Elevation '+esc(elevation)+'</small></div><div class="xpftScore '+scoreColor+'"><b>'+ (score.available<2?'—':score.score+'/10') +'</b><span>'+esc(badge)+'</span></div><button class="settingAction xpftWeatherRefresh" type="button" data-xpft-refresh>↻ Обновить METAR/TAF</button></div><div class="xpftBriefGrid"><section class="xpftBriefSection"><h4>RUNWAYS · OurAirports</h4>'+runwayHtml+bestHtml+'</section><section class="xpftBriefSection"><h4>WEATHER · LIVE</h4>'+metarHtml+tafHtml+'<div class="xpftWxSource">Источник: Datamask Aviation · NOAA/NWS. METAR/TAF обновляются по запросу; последнее получение: '+new Date(weatherData&&weatherData.fetchedAt||Date.now()).toLocaleTimeString('ru-RU')+'.</div></section><section class="xpftBriefSection"><h4>APPROACH COMPLEXITY · EDUCATIONAL</h4><div class="xpftFactors">'+factorHtml+'</div><div class="hint">Оценка '+(score.available<2?'не выставлена из-за нехватки данных':'составлена только по доступным факторам')+'. Не учитывает рельеф, препятствия, действующий NOTAM, фактическую конфигурацию ВПП, характеристики самолёта и опубликованные минимумы, если они не проверены по официальным картам.</div></section><section class="xpftBriefSection xpftOnlineAtc" data-xpft-live-network><h4>ОНЛАЙН УВД И ATIS</h4><label class="xpftNetworkPicker">Сеть <select data-xpft-network-mode><option value="OFFLINE">Офлайн</option><option value="VATSIM">VATSIM</option><option value="IVAO">IVAO</option></select></label><div class="xpftOnlineState">'+(!liveStatus||liveStatus.network==='OFFLINE'?'Онлайн-сеть выключена':liveStatus.error?'Ошибка сети: '+esc(liveStatus.error):liveStatus.stale?'Данные устарели · ожидание обновления':liveStatus.degraded?'Часть данных недоступна: '+esc(liveStatus.degradedReason||'вспомогательный фид'):'Подключено · '+esc(liveStatus.network))+'</div><div class="xpftOnlineServices"><b>Диспетчеры</b>'+ (liveServices.controllers.length?liveServices.controllers.map(x=>'<div class="xpftFactor"><span>'+esc(x.callsign)+'</span><b>'+esc(x.frequency||'частота не передана')+'</b></div>').join(''):'<div class="hint">Нет опубликованных позиций УВД для '+esc(code)+'.</div>')+'<b style="display:block;margin-top:9px">ATIS</b>'+ (liveServices.atis.length?liveServices.atis.map(x=>'<div class="xpftAtis"><b>'+esc(x.callsign)+' · '+esc(x.frequency||'')+'</b><div>'+esc(x.text||'Текст ATIS не передан')+'</div></div>').join(''):'<div class="hint">ATIS не найден в текущем фиде.</div>')+'</div></section></div><details class="xpftBriefMore"><summary>NOTAM и примечания</summary>'+renderNotamBlock(a)+'<div class="xpftBriefDisclaimer">Учебная сводка для Microsoft Flight Simulator / X-Plane. Не использовать как источник оперативных решений в реальной авиации. Перед полётом сверяй действующие AIP, NOTAM и METAR/TAF.</div></details></div></details>';
+    host.innerHTML='<details class="xpftBriefDisclosure"><summary><span><b>Брифинг · '+esc(code)+'</b><small>'+esc(a.name)+' · '+esc(info.catLabel)+'</small></span><span class="xpftBriefDisclosureArrow">⌄</span></summary><div class="xpftBriefDisclosureBody"><div class="xpftBriefTop"><div><span class="xpftEyebrow">AIRPORT APPROACH BRIEFING</span><h3>'+esc(a.name)+' · '+esc(code)+'</h3><small>'+esc([a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(', '))+' · Elevation '+esc(elevation)+'</small></div><div class="xpftScore '+scoreColor+'"><b>'+ (score.status!=='live'?'—':score.score+'/10') +'</b><span>'+esc(badge)+'</span></div><button class="settingAction xpftWeatherRefresh" type="button" data-xpft-refresh>↻ Обновить METAR/TAF</button></div><div class="xpftBriefGrid"><section class="xpftBriefSection"><h4>RUNWAYS · OurAirports</h4>'+runwayHtml+bestHtml+'</section><section class="xpftBriefSection"><h4>WEATHER · LIVE</h4>'+metarHtml+tafHtml+'<div class="xpftWxSource">Источник: Datamask Aviation · NOAA/NWS. METAR/TAF обновляются по запросу; последнее получение: '+new Date(weatherData&&weatherData.fetchedAt||Date.now()).toLocaleTimeString('ru-RU')+'.</div></section><section class="xpftBriefSection"><h4>APPROACH COMPLEXITY · EDUCATIONAL</h4><div class="xpftFactors">'+factorHtml+'</div><div class="hint">Оценка '+(score.status!=='live'?'не выставлена: нет свежего METAR':'основана на текущем METAR, видимости, потолке облаков, ветре и порывах')+'. Это погодный индикатор, а не утверждение о пригодности захода. Не учитывает рельеф, препятствия, действующий NOTAM, фактическую конфигурацию ВПП, характеристики самолёта и опубликованные минимумы, если они не проверены по официальным картам.</div></section><section class="xpftBriefSection xpftOnlineAtc" data-xpft-live-network><h4>ОНЛАЙН УВД И ATIS</h4><label class="xpftNetworkPicker">Сеть <select data-xpft-network-mode><option value="OFFLINE">Офлайн</option><option value="VATSIM">VATSIM</option><option value="IVAO">IVAO</option></select></label><div class="xpftOnlineState">'+(!liveStatus||liveStatus.network==='OFFLINE'?'Онлайн-сеть выключена':liveStatus.error?'Ошибка сети: '+esc(liveStatus.error):liveStatus.stale?'Данные устарели · ожидание обновления':liveStatus.degraded?'Часть данных недоступна: '+esc(liveStatus.degradedReason||'вспомогательный фид'):'Подключено · '+esc(liveStatus.network))+'</div><div class="xpftOnlineServices"><b>Диспетчеры</b>'+ (liveServices.controllers.length?liveServices.controllers.map(x=>'<div class="xpftFactor"><span>'+esc(x.callsign)+'</span><b>'+esc(x.frequency||'частота не передана')+'</b></div>').join(''):'<div class="hint">Нет опубликованных позиций УВД для '+esc(code)+'.</div>')+'<b style="display:block;margin-top:9px">ATIS</b>'+ (liveServices.atis.length?liveServices.atis.map(x=>'<div class="xpftAtis"><b>'+esc(x.callsign)+' · '+esc(x.frequency||'')+'</b><div>'+esc(x.text||'Текст ATIS не передан')+'</div></div>').join(''):'<div class="hint">ATIS не найден в текущем фиде.</div>')+'</div></section></div><details class="xpftBriefMore"><summary>NOTAM и примечания</summary>'+renderNotamBlock(a)+'<div class="xpftBriefDisclaimer">Учебная сводка для Microsoft Flight Simulator / X-Plane. Не использовать как источник оперативных решений в реальной авиации. Перед полётом сверяй действующие AIP, NOTAM и METAR/TAF.</div></details></div></details>';
     host.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent='Скопировано';}).catch(()=>{});}));
     const modeSelect=host.querySelector('[data-xpft-network-mode]');if(modeSelect&&liveClient){modeSelect.value=liveClient.getStatus().network||'OFFLINE';modeSelect.addEventListener('change',()=>liveClient.setNetwork(modeSelect.value));}
     if(liveNetworkUnsubscribe){liveNetworkUnsubscribe();liveNetworkUnsubscribe=null;}
@@ -283,6 +317,16 @@
     const code=airportCode(a);
     const curated=STATIC_CHARTS_INDEX.find(x=>x.icao===code);
     if(curated){a.charts=curated.charts;a.cycle=curated.cycle;a.effective=curated.effective;a.source=curated.source;a.providerId=curated.providerId;return;}
+    // CAI publishes airport-specific RNAV procedure-coding pages. Link out only:
+    // its licence prohibits copying, storing, or redistributing the product without written permission.
+    if(String(a.country||'').toUpperCase()==='RU'&&/^[A-Z]{4}$/.test(code)){
+      a.providerId='caica-russia';
+      a.source=CAI_RUSSIA_INDEX_URL;
+      a.charts=[{ref:code+' · CAI RNAV data',title:'RNAV · официальные таблицы кодирования процедур',type:'airport',url:'https://www.caica.ru/ProcedureList/book/eng/'+code.toLowerCase()+'.html',externalPage:true,externalKind:'procedure-data'}];
+      a.cycle='CAI · актуальность отдельных процедур сверять по AIRAC';
+      a.effective='24 DEC 2026 · дата продукта';
+      return;
+    }
     if(code==='EFHK'&&!a.charts.length){
       const base='https://www.ais.fi/eaip/006-2026_2026_11_26/eAIP/';
       a.charts=[
@@ -317,7 +361,7 @@
     if(area)area.hidden=false;
     if(heading)heading.textContent=(a.name||code)+' · '+code;
     const provider=CHART_PROVIDER_STATUS.find(p=>p.id===a.providerId);
-    if(note)note.textContent=a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · дата выпуска '+a.effective:'')+'. '+(provider&&provider.status==='cycle-review-required'?'ВНИМАНИЕ: цикл требует проверки актуальности. ':'')+'Перед использованием сверяй действующий AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
+    if(note)note.textContent=a.providerId==='caica-russia'?'Найден официальный внешний источник CAI: таблицы кодирования RNAV, не PDF-карты. '+(a.effective||'')+'. CAI запрещает копирование и распространение продукта без письменного разрешения; XP Flight Tracker открывает оригинальную страницу источника. Обязательно сверяй действующий AIP и NOTAM.':a.charts&&a.charts.length?'Найдено схем: '+a.charts.length+'. '+(a.cycle||'Официальный источник')+(a.effective?' · дата выпуска '+a.effective:'')+'. '+(provider&&provider.status==='cycle-review-required'?'ВНИМАНИЕ: цикл требует проверки актуальности. ':'')+'Перед использованием сверяй действующий AIP и NOTAM.':'Аэропорт найден в OurAirports, но проверенный каталог официальных схем для него пока не подключён.';
     if(viewer){viewer.hidden=true;viewer.innerHTML='<div class="xpftPdfEmpty">Выбери схему из списка.</div>';viewer.classList.remove('night');const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=true;}
     chartFilter='all';
     document.querySelectorAll('#xpftChartFilters [data-chart-filter]').forEach(b=>b.classList.toggle('active',b.dataset.chartFilter==='all'));
@@ -361,12 +405,31 @@
     const zoomOut=document.createElement('button');zoomOut.type='button';zoomOut.className='settingAction';zoomOut.textContent='−';zoomOut.title='Уменьшить';
     const zoomIn=document.createElement('button');zoomIn.type='button';zoomIn.className='settingAction';zoomIn.textContent='+';zoomIn.title='Увеличить';
     const rotate=document.createElement('button');rotate.type='button';rotate.className='settingAction';rotate.textContent='↻';rotate.title='Повернуть на 90°';
+    const fitPage=document.createElement('button');fitPage.type='button';fitPage.className='settingAction';fitPage.textContent='Вписать';fitPage.title='Показать всю страницу';
+    const fitWidth=document.createElement('button');fitWidth.type='button';fitWidth.className='settingAction';fitWidth.textContent='По ширине';fitWidth.title='Подогнать по ширине';
+    const fullscreen=document.createElement('button');fullscreen.type='button';fullscreen.className='settingAction';fullscreen.textContent='⛶';fullscreen.title='На весь экран';
     const dark=document.createElement('button');dark.type='button';dark.className='settingAction';dark.textContent='☾';dark.title='Ночной режим';
-    viewerToolbar.append(pageLabel,zoomOut,zoomIn,rotate,dark);
+    viewerToolbar.append(pageLabel,fitPage,fitWidth,zoomOut,zoomIn,rotate,fullscreen,dark);
     zoomOut.addEventListener('click',()=>changePdfView({scale:-0.15}));
     zoomIn.addEventListener('click',()=>changePdfView({scale:0.15}));
     rotate.addEventListener('click',()=>changePdfView({rotation:90}));
+    fitPage.addEventListener('click',()=>fitPdfPage('page'));
+    fitWidth.addEventListener('click',()=>fitPdfPage('width'));
+    fullscreen.addEventListener('click',async()=>{
+      try{
+        if(document.fullscreenElement===viewerFrame){await document.exitFullscreen();}
+        else if(viewerFrame.requestFullscreen){await viewerFrame.requestFullscreen();}
+        else{viewerFrame.classList.toggle('xpftViewerFullscreen');}
+        setTimeout(()=>fitPdfPage('page'),120);
+      }catch(error){viewerFrame.classList.toggle('xpftViewerFullscreen');setTimeout(()=>fitPdfPage('page'),120);}
+    });
     dark.addEventListener('click',()=>changePdfView({dark:true}));
+    viewerFrame.addEventListener('wheel',event=>{
+      if(!pdfDocument||(!event.ctrlKey&&!event.metaKey))return;
+      event.preventDefault();
+      changePdfView({scale:event.deltaY<0?.15:-.15});
+    },{passive:false});
+    document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement===viewerFrame)setTimeout(()=>fitPdfPage('page'),120);});
     viewerFrame.append(viewerToolbar);
     if(viewer)viewerFrame.append(viewer);
     const briefing=document.createElement('div');briefing.id='xpftApproachBrief';briefing.className='xpftApproachBrief';briefing.innerHTML='<div class="chartsEmpty">Выбери аэропорт, чтобы открыть схемы и подготовить брифинг.</div>';
@@ -482,7 +545,8 @@
     const root=$('xpftChartPdfViewer');if(!root)return;
     root.hidden=false;
     if(externalPage){
-      root.innerHTML='<div class="xpftPdfEmpty"><b>Это страница eAIP, а не PDF-файл.</b><p>Для встроенного просмотра нужен прямой PDF-документ.</p>'+originalPdfLink(url,'Открыть официальный eAIP')+'<p>Можно перетащить сюда скачанный PDF-файл.</p></div>';
+      const isProcedureData=String(url||'').includes('/ProcedureList/');
+      root.innerHTML='<div class="xpftPdfEmpty"><b>'+(isProcedureData?'Это официальная веб-страница таблиц RNAV, а не графическая карта PDF.':'Это страница eAIP, а не PDF-файл.')+'</b><p>'+(isProcedureData?'CAI публикует данные кодирования процедур отдельно от графических карт. Открывается оригинальная страница источника; содержимое не копируется в XP Flight Tracker.':'Для встроенного просмотра нужен прямой PDF-документ.')+'</p>'+originalPdfLink(url,isProcedureData?'Открыть официальный источник CAI':'Открыть официальный eAIP')+'</div>';
       return;
     }
     root.innerHTML='<div class="xpftPdfEmpty">Загружаю PDF…</div>';
@@ -502,6 +566,7 @@
       pdfDocument=doc;pdfPageNumber=1;pdfScale=1;pdfRotation=0;pdfDark=false;
       root.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
       await drawPdfPage();
+      fitPdfPage('page');
     }catch(error){
       if(error&&error.name==='AbortError')return;
       const details=error&&Array.isArray(error.details)?'<ul>'+error.details.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>':'';
@@ -529,10 +594,23 @@
   }
   function changePdfView(change){
     if(!pdfDocument)return;
-    if(change.scale)pdfScale=Math.max(.45,Math.min(2.6,pdfScale+change.scale));
+    if(change.scale)pdfScale=Math.max(.3,Math.min(6,pdfScale+change.scale));
     if(change.rotation)pdfRotation=(pdfRotation+change.rotation)%360;
     if(change.dark!==undefined)pdfDark=!pdfDark;
     drawPdfPage().catch(error=>console.warn('[XPFT charts] PDF render failed',error));
+  }
+  async function fitPdfPage(mode='page'){
+    if(!pdfDocument)return;
+    const root=$('xpftChartPdfViewer'),wrap=root&&root.querySelector('.xpftPdfCanvasWrap');
+    if(!wrap)return;
+    const page=await pdfDocument.getPage(pdfPageNumber);
+    const base=page.getViewport({scale:1,rotation:pdfRotation});
+    const availableWidth=Math.max(240,wrap.clientWidth-32);
+    const availableHeight=Math.max(240,wrap.clientHeight-32);
+    const widthScale=availableWidth/base.width;
+    const pageScale=Math.min(widthScale,availableHeight/base.height);
+    pdfScale=Math.max(.3,Math.min(6,mode==='width'?widthScale:pageScale));
+    await drawPdfPage();
   }
   let localChartObjectUrl=null;
   function bindLocalPdfUpload() {
@@ -551,7 +629,7 @@
       pdfDocument=await pdfjs.getDocument({data:buffer}).promise;
       pdfPageNumber=1;pdfScale=1;pdfRotation=0;pdfDark=false;
       viewer.innerHTML='<div class="xpftPdfCanvasWrap"><canvas id="xpftPdfCanvas"></canvas></div>';
-      viewer.hidden=false;await drawPdfPage();
+      viewer.hidden=false;await drawPdfPage();fitPdfPage('page');
       const frame=viewer.closest('.xpftViewerFrame');if(frame)frame.hidden=false;
       const title=$('xpftSelectedChartTitle'),meta=$('xpftSelectedChartMeta'),name=$('xpftChartPdfName');
       if(title)title.textContent=file.name;
@@ -659,6 +737,12 @@
       #tab-charts .chartsViewerHead b{font-size:15px}
       #tab-charts .chartsPdfViewer{height:calc(100vh - 330px);min-height:440px;max-height:850px;margin:0;border-radius:10px}
       #tab-charts .xpftViewerToolbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+      #tab-charts .xpftViewerToolbar{gap:6px;flex-wrap:wrap;align-items:center}
+      #tab-charts .xpftViewerFrame:fullscreen{position:fixed;inset:0;z-index:2147483000;background:#0b111a;padding:12px;display:flex;flex-direction:column;overflow:hidden}
+      #tab-charts .xpftViewerFrame:fullscreen #xpftChartPdfViewer{height:auto;max-height:none;min-height:0;flex:1}
+      #tab-charts .xpftViewerFrame:fullscreen .xpftPdfCanvasWrap{height:100%;min-height:0}
+      #tab-charts .xpftViewerFrame.xpftViewerFullscreen{position:fixed;inset:0;z-index:2147483000;background:#0b111a;padding:12px;display:flex;flex-direction:column;overflow:auto}
+      #tab-charts .xpftViewerFrame.xpftViewerFullscreen #xpftChartPdfViewer{height:calc(100vh - 76px);max-height:none}
       #tab-charts .xpftViewerToolbar a{font-size:11px;padding:7px 10px}
       #tab-charts .xpftApproachBrief{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:14px}
       #tab-charts .xpftBriefTop{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}

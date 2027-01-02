@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27",
+  "generatedAt": "2027-01-02",
   "categories": [
     "airport",
     "ground",
@@ -30,8 +30,8 @@
       "region": "RU-CIS",
       "name": "CAI / AIP Russian Federation",
       "kind": "official-AIP",
-      "status": "source-discovery",
-      "notes": "Official AIP catalogue and procedure-data pages identified; direct public current-cycle airport chart PDFs and redistribution terms are not yet verified."
+      "status": "external-reference-only",
+      "notes": "CAI publishes an official airport index and airport-specific RNAV procedure-coding pages. XP Flight Tracker links to the original pages only; CAI licence prohibits copying, storing, or redistributing this product without written permission. These pages are procedure data, not graphic chart PDFs. Verify the effective AIRAC and NOTAM before use. CIS expansion requires separate official-source verification."
     },
     {
       "id": "faa-dtpp",
