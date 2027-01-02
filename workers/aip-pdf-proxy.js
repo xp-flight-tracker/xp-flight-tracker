@@ -177,7 +177,7 @@ export default {
     headers.set('Cache-Control', 'public, max-age=3600');
     headers.set('Accept-Ranges', 'bytes');
     if (range) {
-      const match = range.match(/^bytes=(\\d*)-(\\d*)$/);
+      const match = range.match(/^bytes=(\d*)-(\d*)$/);
       const total = result.bytes.byteLength;
       let start, end;
       if (match[1] === '') {
