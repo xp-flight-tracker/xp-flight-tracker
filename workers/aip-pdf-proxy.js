@@ -56,7 +56,6 @@ async function fetchValidated(url, method, range) {
         'Accept': 'application/pdf,application/octet-stream;q=0.9,*/*;q=0.1',
         'User-Agent': 'XP-Flight-Tracker-AIP-Viewer/1.0'
       });
-      if (range) headers.set('Range', range);
       response = await fetch(current.toString(), {
         method, headers, redirect: 'manual', signal: controller.signal
       });
@@ -175,7 +174,7 @@ export default {
     headers.set('Cache-Control', 'public, max-age=3600');
     headers.set('Accept-Ranges', 'bytes');
     if (range) {
-      const match = range.match(/^bytes=(\\d*)-(\\d*)$/);
+      const match = range.match(/^bytes=(\d*)-(\d*)$/);
       const total = result.bytes.byteLength;
       let start, end;
       if (match[1] === '') {
