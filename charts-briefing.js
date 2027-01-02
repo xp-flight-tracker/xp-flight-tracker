@@ -419,13 +419,18 @@
     const controller=new AbortController();
     const abortOuter=()=>controller.abort();
     if(outerSignal){if(outerSignal.aborted)throw new DOMException('Aborted','AbortError');outerSignal.addEventListener('abort',abortOuter,{once:true});}
-    const timer=setTimeout(()=>controller.abort(),timeoutMs);
+    let timedOut=false;
+    const timer=setTimeout(()=>{timedOut=true;controller.abort();},timeoutMs);
     try{
       const response=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
       if(!response.ok)throw new Error('HTTP '+response.status);
       const buffer=await response.arrayBuffer();
       if(!isValidPdfBytes(buffer))throw new Error('Получен HTML или повреждённый файл вместо PDF (%PDF- не найден)');
       return buffer;
+    }catch(error){
+      if(outerSignal&&outerSignal.aborted)throw new DOMException('Загрузка отменена','AbortError');
+      if(timedOut)throw new Error('Таймаут прямой загрузки PDF: '+timeoutMs+' мс');
+      throw error;
     }finally{
       clearTimeout(timer);
       if(outerSignal)outerSignal.removeEventListener('abort',abortOuter);
@@ -434,28 +439,16 @@
   async function loadChartPdfCascade(pdfUrl){
     if(activePdfAbortController)activePdfAbortController.abort();
     const master=new AbortController();activePdfAbortController=master;
-    const attempts=[{label:'Прямое подключение',url:pdfUrl,timeout:4500}];
-    // Bridge is deliberately omitted until its plugin advertises a real, tested PDF-proxy capability.
-    const workerBase=String(window.XPFT_AIP_PROXY_URL||localStorage.getItem('xpft_aip_proxy_url')||'').trim();
-    if(workerBase){
-      let workerUrl=null;
-      try{workerUrl=new URL(workerBase);}catch(e){}
-      if(workerUrl&&workerUrl.protocol==='https:'&&!workerUrl.username&&!workerUrl.password){
-        workerUrl.searchParams.set('url',pdfUrl);
-        attempts.push({label:'Cloudflare AIP Worker',url:workerUrl.toString(),timeout:14000});
-      }
+    try{
+      const buffer=await fetchPdfBuffer(pdfUrl,20000,master.signal);
+      return {buffer,transport:'Прямое подключение'};
+    }catch(error){
+      if(error&&error.name==='AbortError'&&master.signal.aborted)throw error;
+      const failure=new Error('Прямая загрузка PDF не удалась. Будет предпринята попытка встроенного просмотра браузером.');
+      failure.details=['Прямое подключение: '+(error&&error.message||'ошибка')];
+      failure.sourceUrl=pdfUrl;
+      throw failure;
     }
-    const errors=[];
-    for(const step of attempts){
-      if(master.signal.aborted)throw new DOMException('Aborted','AbortError');
-      try{return {buffer:await fetchPdfBuffer(step.url,step.timeout,master.signal),transport:step.label};}
-      catch(error){
-        if(error&&error.name==='AbortError'&&master.signal.aborted)throw error;
-        errors.push(step.label+': '+(error&&error.message||'ошибка'));
-      }
-    }
-    const failure=new Error('Не удалось получить PDF ни одним доступным способом.');
-    failure.details=errors;failure.sourceUrl=pdfUrl;throw failure;
   }
   function originalPdfLink(url,label){
     try{const parsed=new URL(url,location.href);if(!['https:','http:'].includes(parsed.protocol))return '';return '<p><a class="settingAction" href="'+esc(parsed.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label||'Открыть оригинал')+' ↗</a></p>';}catch(e){return '';}
@@ -488,7 +481,13 @@
     }catch(error){
       if(error&&error.name==='AbortError')return;
       const details=error&&Array.isArray(error.details)?'<ul>'+error.details.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>':'';
-      root.innerHTML='<div class="xpftPdfEmpty xpftPdfError"><b>Не удалось загрузить PDF-чарт.</b><p>'+esc(error&&error.message||error)+'</p>'+details+originalPdfLink(url,'Открыть оригинал')+'<p>Скачай официальный PDF и перетащи его в эту область — он откроется во встроенном просмотрщике.</p></div>';
+      let fallbackUrl='';
+      try{const parsed=new URL(url,location.href);if(parsed.protocol==='https:'||parsed.protocol==='http:')fallbackUrl=parsed.href;}catch(e){}
+      if(fallbackUrl){
+        root.innerHTML='<div class="xpftPdfEmpty" style="min-height:0;padding:10px 14px;margin-bottom:8px"><b>Открыт резервный просмотрщик браузера.</b><p>Если документ не появился ниже, открой официальный PDF отдельно.</p>'+originalPdfLink(fallbackUrl,'Открыть оригинал')+'</div><iframe class="xpftAipFrame" src="'+esc(fallbackUrl)+'" title="Официальная схема аэропорта" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+      }else{
+        root.innerHTML='<div class="xpftPdfEmpty xpftPdfError"><b>Не удалось загрузить PDF-чарт.</b><p>'+esc(error&&error.message||error)+'</p>'+details+'<p>Скачай официальный PDF и перетащи его в эту область — он откроется во встроенном просмотрщике.</p></div>';
+      }
     }
   }
   async function drawPdfPage(){
