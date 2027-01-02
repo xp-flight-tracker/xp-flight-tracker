@@ -436,16 +436,40 @@
       if(outerSignal)outerSignal.removeEventListener('abort',abortOuter);
     }
   }
+  // Set this to the deployed Cloudflare Worker URL (for example, https://xpft-aip-proxy.<account>.workers.dev).
+  // Keep empty until the Worker is deployed; direct CORS loading remains the fallback.
+  const XPFT_AIP_PROXY_URL = String(window.XPFT_AIP_PROXY_URL || '').trim();
+  function proxiedPdfUrl(pdfUrl){
+    if(!XPFT_AIP_PROXY_URL)return '';
+    try{
+      const endpoint=new URL(XPFT_AIP_PROXY_URL);
+      if(endpoint.protocol!=='https:')return '';
+      endpoint.searchParams.set('url',pdfUrl);
+      return endpoint.toString();
+    }catch(e){return '';}
+  }
   async function loadChartPdfCascade(pdfUrl){
     if(activePdfAbortController)activePdfAbortController.abort();
     const master=new AbortController();activePdfAbortController=master;
+    const failures=[];
+    const proxyUrl=proxiedPdfUrl(pdfUrl);
+    if(proxyUrl){
+      try{
+        const buffer=await fetchPdfBuffer(proxyUrl,30000,master.signal);
+        return {buffer,transport:'Cloudflare PDF Proxy'};
+      }catch(error){
+        if(error&&error.name==='AbortError'&&master.signal.aborted)throw error;
+        failures.push('Cloudflare Worker: '+(error&&error.message||'ошибка'));
+      }
+    }
     try{
       const buffer=await fetchPdfBuffer(pdfUrl,20000,master.signal);
       return {buffer,transport:'Прямое подключение'};
     }catch(error){
       if(error&&error.name==='AbortError'&&master.signal.aborted)throw error;
-      const failure=new Error('Прямая загрузка PDF не удалась. Будет предпринята попытка встроенного просмотра браузером.');
-      failure.details=['Прямое подключение: '+(error&&error.message||'ошибка')];
+      failures.push('Прямое подключение: '+(error&&error.message||'ошибка'));
+      const failure=new Error('Не удалось загрузить PDF ни через прокси, ни напрямую.');
+      failure.details=failures;
       failure.sourceUrl=pdfUrl;
       throw failure;
     }
